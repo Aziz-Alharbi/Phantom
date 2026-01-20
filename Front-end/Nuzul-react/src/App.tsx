@@ -43,11 +43,14 @@ import {
   DollarSign,
   TrendingUp,
   Settings,
+  SubscriptIcon,
+  CreditCard,
 } from "lucide-react";
 
 import { Button } from "./components/ui/button";
 import { Toaster } from "./components/ui/sonner";
 import { PricingPage } from "./components/PricingPage";
+import { SubscriptionPage } from "./components/SubscriptionPage";
 
 type UserRole = "owner" | "receptionist" | 'housekeeping';
 
@@ -97,6 +100,8 @@ function AppLayout({
       { id: "pricing", name: "Pricing Management", icon: DollarSign, to: "/app/pricing" },
       { id: "reports", name: "Financial Reports", icon: TrendingUp, to: "/app/reports" },
       { id: "settings", name: "Staff Access Settings", icon: Settings, to: "/app/settings" },
+      { id: 'subscription', name: 'Billing & Subscription', icon: CreditCard, to: "/app/subscription" }, 
+
     ],
     []
   );
@@ -367,6 +372,7 @@ path="/app"
           <Route path="pricing" element={<PricingManagement />} />
           <Route path="reports" element={<FinancialReports />} />
           <Route path="settings" element={<StaffAccessSettings />} />
+          <Route path="subscription" element={<SubscriptionPage />} />
 
 
 

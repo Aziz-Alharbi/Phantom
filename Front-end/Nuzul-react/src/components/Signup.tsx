@@ -54,7 +54,9 @@ export function Signup({ onComplete, onBackToLogin, onPricing }: SignupProps) {
   
   // Step 2: Hotel Information
   const [hotelName, setHotelName] = useState('');
+  const [street, setStreet] = useState('');
   const [city, setCity] = useState('');
+  const [post, setPost] = useState('');
   const [country, setCountry] = useState('');
   const [currency, setCurrency] = useState('USD');
   const [timezone, setTimezone] = useState('America/New_York');
@@ -493,6 +495,40 @@ export function Signup({ onComplete, onBackToLogin, onPricing }: SignupProps) {
                   </div>
                 </div>
 
+                {/* Street & Post Code */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="street">Street *</Label>
+                    <div className="relative">
+                      <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-neutral-400" />
+                      <Input
+                        id="street"
+                        type="text"
+                        placeholder="e.g. Bond St."
+                        className="pl-10"
+                        value={street}
+                        onChange={(e) => setStreet(e.target.value)}
+                        required
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="post">Post Code *</Label>
+                    <div className="relative">
+                      {/* <Globe className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-neutral-400" /> */}
+                      <Input
+                        id="post-code"
+                        type="text"
+                        placeholder="e.g. Ub8 1AA"
+                        className="pl-3"
+                        value={post}
+                        onChange={(e) => setPost(e.target.value)}
+                        required
+                      />
+                    </div>
+                  </div>
+                </div>
+
                 {/* City & Country */}
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
@@ -641,8 +677,8 @@ export function Signup({ onComplete, onBackToLogin, onPricing }: SignupProps) {
                 </div>
               </div>
 
-              <Button onClick={handleComplete} className="w-full" size="lg">
-                Go to Dashboard
+              <Button onClick={onBackToLogin} className="w-full" size="lg">
+                Start
                 <ArrowRight className="w-5 h-5 ml-2" />
               </Button>
             </div>

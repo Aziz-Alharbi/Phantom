@@ -187,7 +187,7 @@ const [detailsOpen, setDetailsOpen] = useState(false);
           </div>
 
           {/* Housekeeping KPI Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {/* Average Cleaning Time */}
             
 
@@ -270,9 +270,9 @@ const [detailsOpen, setDetailsOpen] = useState(false);
             </Card>
 
             {/* VIP & Urgent Tasks */}
-            <Card className="p-6 border-2 border-yellow-200 bg-yellow-50">
+            {/* <Card className="p-6 border-2 border-yellow-200 bg-yellow-50"> */}
               {/* Top row */}
-              <div className="flex items-center gap-4">
+              {/* <div className="flex items-center gap-4">
                 <div className="bg-yellow-100 p-3 rounded-lg shrink-0 self-start">
                   <Star className="w-6 h-6 text-yellow-600" />
                 </div>
@@ -280,10 +280,10 @@ const [detailsOpen, setDetailsOpen] = useState(false);
                 <p className="text-neutral-600 leading-none mt-1">
                   VIP & Urgent
                 </p>
-              </div>
+              </div> */}
 
               {/* Bottom content aligned with icon */}
-              <div className="mt-4 pl-[52px]">
+              {/* <div className="mt-4 pl-[52px]">
                 <p className="text-2xl text-neutral-900 mb-2">
                   {housekeepingStats.vipUrgentTasks}
                 </p>
@@ -295,7 +295,7 @@ const [detailsOpen, setDetailsOpen] = useState(false);
                   View tasks <ArrowRight className="w-4 h-4 ml-1" />
                 </Button>
               </div>
-            </Card>
+            </Card> */}
 
 
             {/* Quick Stats */}

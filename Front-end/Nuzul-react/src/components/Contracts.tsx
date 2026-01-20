@@ -3,10 +3,10 @@ import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { Input } from './ui/input';
-import { 
-  Search, 
-  FileText, 
-  Building2, 
+import {
+  Search,
+  FileText,
+  Building2,
   Calendar,
   DollarSign,
   AlertCircle,
@@ -15,9 +15,9 @@ import {
   Pencil
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
-import { Label } from 'recharts';
+// import { Label } from 'recharts';
+import { Label } from "./ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-
 
 
 interface Contract {
@@ -35,7 +35,7 @@ interface Contract {
   paymentTerms: string;
 }
 
-type ModalType = 'details' | 'renew' | null;
+type ModalType = 'details' | 'renew' | 'create' | null;
 
 
 export function Contracts() {
@@ -46,6 +46,22 @@ export function Contracts() {
   const [selectedContract, setSelectedContract] = useState<Contract | null>(null);
   const [mode, setMode] = useState<"view" | "edit">("view");
 
+
+  // const emptyContract: Contract = {
+  const makeEmptyContract = (): Contract => ({
+    id: crypto.randomUUID(),
+    vendorName: "",
+    contractType: "",
+    description: "",
+    startDate: "",
+    endDate: "",
+    value: 0,
+    status: "active",
+    contactPerson: "",
+    contactEmail: "",
+    contactPhone: "",
+    paymentTerms: "",
+  });
 
   const openModal = (type: Exclude<ModalType, null>, contract: Contract) => {
     setModalType(type);
@@ -60,14 +76,16 @@ export function Contracts() {
   // };
 
   const closeModal = () => {
-  setOpen(false);
-  setModalType(null);
-  setSelectedContract(null);
-  setMode("view");
-};
+    setOpen(false);
+    setModalType(null);
+    setSelectedContract(null);
+    setMode("view");
+  };
+
+  const [contracts, setContracts] = useState<Contract[]>([
+    // const contracts: Contract[] = [
 
 
-  const contracts: Contract[] = [
     {
       id: '1',
       vendorName: 'ABC Laundry Services',
@@ -180,17 +198,17 @@ export function Contracts() {
       contactPhone: '+1 (555) 888-9999',
       paymentTerms: 'Net 15',
     },
-  ];
+  ]);
 
   const filteredContracts = contracts.filter(contract => {
-    const matchesSearch = 
+    const matchesSearch =
       contract.vendorName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       contract.contractType.toLowerCase().includes(searchTerm.toLowerCase()) ||
       contract.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
       contract.contactPerson.toLowerCase().includes(searchTerm.toLowerCase());
-    
+
     const matchesFilter = filterStatus === 'all' || contract.status === filterStatus;
-    
+
     return matchesSearch && matchesFilter;
   });
 
@@ -236,6 +254,7 @@ export function Contracts() {
       .reduce((sum, c) => sum + c.value, 0),
   };
 
+  const isReadOnly = mode === "view";
 
 
 
@@ -243,230 +262,263 @@ export function Contracts() {
     <div className="space-y-6">
 
       <Dialog open={open} onOpenChange={(v) => (v ? setOpen(true) : closeModal())}>
-  <DialogContent>
-    <DialogHeader>
-      <DialogTitle>
-        {modalType === "details"
-          ? mode === "edit"
-            ? "Edit Contract"
-            : "Contract Details"
-          : "Renew Contract"}
-      </DialogTitle>
-    </DialogHeader>
+        <DialogContent>
+          <DialogHeader>
 
-    {/* EDIT */}
-    {/* {selectedContract && modalType === "details" && mode === "edit" && (
-      <div className="space-y-4">
-        
-        <div className="flex justify-end gap-2 pt-3">
-          <Button variant="outline" onClick={closeModal}>Cancel</Button>
-          <Button onClick={closeModal}>Save</Button>
-        </div>
-      </div>
-    )} */}
+            <DialogTitle>
+              {modalType === "details"
+                ? mode === "edit"
+                  ? "Edit Contract"
+                  : "Contract Details"
+                : modalType === "create"
+                  ? "New Contract"
+                  : "Renew Contract"}
+            </DialogTitle>
 
-    {mode === "edit" && selectedContract && (
-  <div className="space-y-4">
+          </DialogHeader>
 
-    {/* Vendor + Type */}
-    <div className="grid grid-cols-2 gap-4">
-      <div className="space-y-2">
-        <Label>Vendor Name</Label>
-        <Input
-          value={selectedContract.vendorName}
-          onChange={(e) =>
-            setSelectedContract({ ...selectedContract, vendorName: e.target.value })
-          }
-        />
-      </div>
-
-      <div className="space-y-2">
-        <Label>Contract Type</Label>
-        <Input
-          value={selectedContract.contractType}
-          onChange={(e) =>
-            setSelectedContract({ ...selectedContract, contractType: e.target.value })
-          }
-        />
-      </div>
-    </div>
-
-    {/* Description */}
-    <div className="space-y-2">
-      <Label>Description</Label>
-      <Input
-        value={selectedContract.description}
-        onChange={(e) =>
-          setSelectedContract({ ...selectedContract, description: e.target.value })
-        }
-      />
-    </div>
-
-    {/* Dates */}
-    <div className="grid grid-cols-2 gap-4">
-      <div className="space-y-2">
-        <Label>Start Date</Label>
-        <Input
-          type="date"
-          value={selectedContract.startDate}
-          onChange={(e) =>
-            setSelectedContract({ ...selectedContract, startDate: e.target.value })
-          }
-        />
-      </div>
-
-      <div className="space-y-2">
-        <Label>End Date</Label>
-        <Input
-          type="date"
-          value={selectedContract.endDate}
-          onChange={(e) =>
-            setSelectedContract({ ...selectedContract, endDate: e.target.value })
-          }
-        />
-      </div>
-    </div>
-
-    {/* Value + Status */}
-    <div className="grid grid-cols-2 gap-4">
-      <div className="space-y-2">
-        <Label>Total Value</Label>
-        <Input
-          type="number"
-          min={0}
-          value={selectedContract.value}
-          onChange={(e) =>
-            setSelectedContract({
-              ...selectedContract,
-              value: Number(e.target.value || 0),
-            })
-          }
-        />
-      </div>
-
-      {/* <div className="space-y-2">
-        <Label>Status</Label>
-        <Select
-          value={selectedContract.status}
-          onValueChange={(val) =>
-            setSelectedContract({ ...selectedContract, status: val })
-          }
-        >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="active">Active</SelectItem>
-            <SelectItem value="expired">Expired</SelectItem>
-            <SelectItem value="terminated">Terminated</SelectItem>
-          </SelectContent>
-        </Select>
-      </div> */}
-    </div>
-
-    {/* Contact Info */}
-    <div className="grid grid-cols-2 gap-4">
-      <div className="space-y-2">
-        <Label>Contact Person</Label>
-        <Input
-          value={selectedContract.contactPerson}
-          onChange={(e) =>
-            setSelectedContract({ ...selectedContract, contactPerson: e.target.value })
-          }
-        />
-      </div>
-
-      <div className="space-y-2">
-        <Label>Contact Phone</Label>
-        <Input
-          value={selectedContract.contactPhone}
-          onChange={(e) =>
-            setSelectedContract({ ...selectedContract, contactPhone: e.target.value })
-          }
-        />
-      </div>
-    </div>
-
-    <div className="space-y-2">
-      <Label>Contact Email</Label>
-      <Input
-        type="email"
-        value={selectedContract.contactEmail}
-        onChange={(e) =>
-          setSelectedContract({ ...selectedContract, contactEmail: e.target.value })
-        }
-      />
-    </div>
-
-    {/* Payment Terms */}
-    <div className="space-y-2">
-      <Label>Payment Terms</Label>
-      <Input
-        value={selectedContract.paymentTerms}
-        onChange={(e) =>
-          setSelectedContract({ ...selectedContract, paymentTerms: e.target.value })
-        }
-      />
-    </div>
-
-    {/* Actions */}
-    
-    <div className="flex justify-end gap-2 pt-3">
-          <Button variant="outline" onClick={closeModal}>Cancel</Button>
-          <Button onClick={closeModal}>Save</Button>
-        </div>
-  </div>
-)}
+          {/* EDIT */}
 
 
-    {/* DETAILS */}
-    {selectedContract && modalType === "details" && mode === "view" && (
-      <div className="space-y-2 text-sm">
-        <div><b>Vendor Name:</b> {selectedContract.vendorName}</div>
-        <div><b>Contract Type:</b> {selectedContract.contractType}</div>
-        <div><b>Description:</b> {selectedContract.description}</div>
-        <div><b>Start Date:</b> {selectedContract.startDate}</div>
-        <div><b>End Date:</b> {selectedContract.endDate}</div>
-        <div><b>Total Spent:</b> ${selectedContract.value}</div>
-        <div><b>Status:</b> {selectedContract.status}</div>
-        <div><b>Contact Person:</b> {selectedContract.contactPerson}</div>
-        <div><b>Contact Email:</b> {selectedContract.contactEmail}</div>
-        <div><b>Contact Phone:</b> {selectedContract.contactPhone}</div>
-        <div><b>Payment Terms:</b> {selectedContract.paymentTerms}</div>
+          {/* {mode === "edit" && selectedContract && ( */}
+          {(modalType === "details" || modalType === "create") && selectedContract && (
+            <div className="space-y-4">
 
-        <div className="pt-3 flex gap-2">
-          <Button variant="outline" className="flex-1" onClick={closeModal}>Close</Button>
-        </div>
-      </div>
-    )}
+              {/* Vendor + Type */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Vendor Name</Label>
+                  <Input
+                    disabled={isReadOnly}
 
-    {/* RENEW */}
-    {selectedContract && modalType === "renew" && (
-      <div className="space-y-3 text-sm">
-        <p>
-          Contact to renew contract with <b>{selectedContract.vendorName}</b> (Contact: {selectedContract.contactPerson})?
-        </p>
-        <div className="flex gap-2">
-          <Button variant="outline" className="flex-1" onClick={closeModal}>Cancel</Button>
-          <Button className="flex-1" onClick={closeModal}>Confirm</Button>
-        </div>
-      </div>
-    )}
-  </DialogContent>
-</Dialog>
+                    value={selectedContract.vendorName}
+                    onChange={(e) =>
+                      setSelectedContract({ ...selectedContract, vendorName: e.target.value })
+                    }
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Contract Type</Label>
+                  <Input
+                    disabled={isReadOnly}
+
+                    value={selectedContract.contractType}
+                    onChange={(e) =>
+                      setSelectedContract({ ...selectedContract, contractType: e.target.value })
+                    }
+                  />
+                </div>
+              </div>
+
+              {/* Description */}
+              <div className="space-y-2">
+                <Label>Description</Label>
+                <Input
+                  disabled={isReadOnly}
+
+                  value={selectedContract.description}
+                  onChange={(e) =>
+                    setSelectedContract({ ...selectedContract, description: e.target.value })
+                  }
+                />
+              </div>
+
+              {/* Dates */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Start Date</Label>
+                  <Input
+                    disabled={isReadOnly}
+
+                    type="date"
+                    value={selectedContract.startDate}
+                    onChange={(e) =>
+                      setSelectedContract({ ...selectedContract, startDate: e.target.value })
+                    }
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>End Date</Label>
+                  <Input
+                    disabled={isReadOnly}
+
+                    type="date"
+                    value={selectedContract.endDate}
+                    onChange={(e) =>
+                      setSelectedContract({ ...selectedContract, endDate: e.target.value })
+                    }
+                  />
+                </div>
+              </div>
+
+              {/* Value + Status */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Total Value</Label>
+                  <Input
+                    disabled={isReadOnly}
+
+                    type="number"
+                    min={0}
+                    value={selectedContract.value}
+                    onChange={(e) =>
+                      setSelectedContract({
+                        ...selectedContract,
+                        value: Number(e.target.value || 0),
+                      })
+                    }
+                  />
+                </div>
+
+
+              </div>
+
+              {/* Contact Info */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Contact Person</Label>
+                  <Input
+                    disabled={isReadOnly}
+
+                    value={selectedContract.contactPerson}
+                    onChange={(e) =>
+                      setSelectedContract({ ...selectedContract, contactPerson: e.target.value })
+                    }
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Contact Phone</Label>
+                  <Input
+                    disabled={isReadOnly}
+
+                    value={selectedContract.contactPhone}
+                    onChange={(e) =>
+                      setSelectedContract({ ...selectedContract, contactPhone: e.target.value })
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Contact Email</Label>
+                <Input
+                  disabled={isReadOnly}
+
+                  type="email"
+                  value={selectedContract.contactEmail}
+                  onChange={(e) =>
+                    setSelectedContract({ ...selectedContract, contactEmail: e.target.value })
+                  }
+                />
+              </div>
+
+              {/* Payment Terms */}
+              <div className="space-y-2">
+                <Label>Payment Terms</Label>
+                <Input
+                  disabled={isReadOnly}
+
+                  value={selectedContract.paymentTerms}
+                  onChange={(e) =>
+                    setSelectedContract({ ...selectedContract, paymentTerms: e.target.value })
+                  }
+                />
+              </div>
+
+              {/* Actions */}
+
+
+              <div className="flex justify-end gap-2 pt-3">
+                <Button variant="outline" onClick={closeModal}>
+                  {isReadOnly ? "Close" : "Cancel"}
+                </Button>
+                {!isReadOnly && (
+                  <Button
+                    onClick={() => {
+                      if (!selectedContract) return;
+
+                      if (
+                        !selectedContract.vendorName ||
+                        !selectedContract.contractType ||
+                        !selectedContract.startDate ||
+                        !selectedContract.endDate ||
+                        selectedContract.value <= 0 ||
+                        !selectedContract.contactPerson ||
+                        !selectedContract.contactEmail ||
+                        !selectedContract.contactPhone ||
+                        !selectedContract.paymentTerms
+                      
+                      ) {
+                        alert("Please fill all required fields");
+                        return;
+                      }
+
+                      if (selectedContract.endDate < selectedContract.startDate) {
+                        alert("End date must be after start date");
+                        return;
+                      }
+
+
+                      if (modalType === "create") {
+                        setContracts((prev) => [selectedContract, ...prev]);
+                      } else {
+                        setContracts((prev) =>
+                          prev.map((c) => (c.id === selectedContract.id ? selectedContract : c))
+                        );
+                      }
+
+
+                      closeModal();
+                    }}
+                  >
+                    {modalType === "create" ? "Create" : "Save"}
+                  </Button>
+                )}
+              </div>
+
+            </div>
+          )}
+
+          {/* RENEW */}
+          {selectedContract && modalType === "renew" && (
+            <div className="space-y-3 text-sm">
+              <p>
+                Contact to renew contract with <b>{selectedContract.vendorName}</b> (Contact: {selectedContract.contactPerson})?
+              </p>
+              <div className="flex gap-2">
+                <Button variant="outline" className="flex-1" onClick={closeModal}>Cancel</Button>
+                <Button className="flex-1" onClick={closeModal}>Confirm</Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
 
 
-      
+
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-neutral-900 mb-2">Third-Party Contracts</h1>
           <p className="text-neutral-600">Manage vendor contracts and agreements</p>
         </div>
-        <Button>
+
+        <Button
+          onClick={() => {
+            // setSelectedContract(emptyContract);
+            setSelectedContract(makeEmptyContract());
+            setModalType("create");
+            setMode("edit"); // نستخدم نفس فورم التعديل
+            setOpen(true);
+          }}
+        >
           <FileText className="w-4 h-4 mr-2" />
           New Contract
         </Button>
+
       </div>
 
       {/* Stats Cards */}
@@ -596,7 +648,7 @@ export function Contracts() {
                     <p className="text-neutral-600">{contract.contractType}</p>
                   </div>
                 </div>
-                <Badge 
+                <Badge
                   variant={getStatusVariant(contract.status)}
                   className="flex items-center gap-1"
                 >
@@ -667,30 +719,30 @@ export function Contracts() {
                     setMode("edit");
                     setOpen(true);
                   }}
-                  
+
                 >
                   <Pencil className="w-4 h-4" />
                 </Button>
-                
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="flex-1"
+                  onClick={() => openModal('details', contract)}
+                >
+                  View Details
+                </Button>
+
+                {contract.status === 'active' && (
                   <Button
-                    variant="outline"
+                    variant="default"
                     size="sm"
                     className="flex-1"
-                    onClick={() => openModal('details', contract)}
+                    onClick={() => openModal('renew', contract)}
                   >
-                    View Details
+                    Renew Contract
                   </Button>
-
-                  {contract.status === 'active' && (
-                    <Button
-                      variant="default"
-                      size="sm"
-                      className="flex-1"
-                      onClick={() => openModal('renew', contract)}
-                    >
-                      Renew Contract
-                    </Button>
-                    )}
+                )}
               </div>
             </div>
           </Card>
