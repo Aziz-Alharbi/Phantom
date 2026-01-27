@@ -431,9 +431,13 @@ export function Rooms() {
 
                         setRoomModalOpen(false);
                       }}
+
+
                     >
                       Save
                     </Button>
+
+
                   </div>
                 )}
 
@@ -463,7 +467,7 @@ export function Rooms() {
                     <Input id="guest-phone" placeholder="+1 (555) 000-0000" autoComplete="tel" />
                   </div>
 
-                  <div className="space-y-2">
+                  {/* <div className="space-y-2">
                     <Label htmlFor="room-select">Room</Label>
                     <Select>
                       <SelectTrigger id="room-select">
@@ -474,6 +478,21 @@ export function Rooms() {
                         <SelectItem value="103">103 - Double</SelectItem>
                         <SelectItem value="202">202 - Deluxe</SelectItem>
                         <SelectItem value="301">301 - Suite</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div> */}
+
+                  <div className="space-y-2">
+                    <Label htmlFor="guests">Number of Guests</Label>
+                    <Select>
+                      <SelectTrigger id="guests">
+                        <SelectValue placeholder="Select guests" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="1">1 Guest</SelectItem>
+                        <SelectItem value="2">2 Guests</SelectItem>
+                        <SelectItem value="3">3 Guests</SelectItem>
+                        <SelectItem value="4">4 Guests</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -491,56 +510,8 @@ export function Rooms() {
                   </div>
                 </div>
 
-                {/* Guests + Status */}
+                {/* Guests + Source */}
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="guests">Number of Guests</Label>
-                    <Select>
-                      <SelectTrigger id="guests">
-                        <SelectValue placeholder="Select guests" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="1">1 Guest</SelectItem>
-                        <SelectItem value="2">2 Guests</SelectItem>
-                        <SelectItem value="3">3 Guests</SelectItem>
-                        <SelectItem value="4">4 Guests</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="status">Status</Label>
-                    <Select defaultValue="pending">
-                      <SelectTrigger id="status">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="pending">Pending</SelectItem>
-                        <SelectItem value="confirmed">Confirmed</SelectItem>
-                        <SelectItem value="checked_in">Checked-in</SelectItem>
-                        <SelectItem value="checked_out">Checked-out</SelectItem>
-                        <SelectItem value="cancelled">Cancelled</SelectItem>
-                        <SelectItem value="no_show">No-show</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                {/* Source + Payment */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="source">Source</Label>
-                    <Select defaultValue="walk_in">
-                      <SelectTrigger id="source">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="walk_in">Walk-in</SelectItem>
-                        <SelectItem value="online">Online</SelectItem>
-                        <SelectItem value="phone">Phone</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
 
                   <div className="space-y-2">
                     <Label htmlFor="payment-status">Payment</Label>
@@ -555,15 +526,38 @@ export function Rooms() {
                       </SelectContent>
                     </Select>
                   </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="source">Source</Label>
+                    <Select defaultValue="walk_in">
+                      <SelectTrigger id="source">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="walk_in">Walk-in</SelectItem>
+                        <SelectItem value="online">Online</SelectItem>
+                        <SelectItem value="phone">Phone</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                {/* Discount + Payment */}
+                <div className="grid grid-cols-2 gap-4">
+
+
+
+
+
                 </div>
 
                 {/* Price */}
                 <div className="grid grid-cols-2 gap-4">
+
                   <div className="space-y-2">
                     <Label htmlFor="discount">Discount (optional)</Label>
                     <Input id="discount" type="number" placeholder="0" />
                   </div>
-
                   <div className="space-y-2">
                     <Label>Summary</Label>
                     <div className="rounded-md border border-neutral-200 p-3 text-sm text-neutral-700">
@@ -599,20 +593,23 @@ export function Rooms() {
               </Button>
               {mode === "book" && (
                 <Button
+
+
+
                   onClick={() => {
-                    const error = validateRoom(newRoom);
-                    if (error) {
-                      alert(error);
-                      return;
-                    }
+                    if (!selectedRoom) return;
 
-                    setRooms((prev) => [
-                      { ...newRoom, id: crypto.randomUUID() },
-                      ...prev,
-                    ]);
+                    setRooms(prev =>
+                      prev.map(r =>
+                        r.id === selectedRoom.id
+                          ? { ...r, status: "reserved" }
+                          : r
+                      )
+                    );
 
-                    setAddRoomOpen(false);
+                    setRoomModalOpen(false);
                   }}
+
                 >
                   Confirm Booking
                 </Button>
@@ -664,28 +661,6 @@ export function Rooms() {
                     <SelectItem value="double">Double</SelectItem>
                     <SelectItem value="suite">Suite</SelectItem>
                     <SelectItem value="deluxe">Deluxe</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Status */}
-              <div className="space-y-2">
-                <Label>Status</Label>
-                <Select
-                  value={newRoom.status}
-                  onValueChange={(val) =>
-                    setNewRoom({ ...newRoom, status: val as RoomStatus })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="available">Available</SelectItem>
-                    <SelectItem value="occupied">Occupied</SelectItem>
-                    <SelectItem value="reserved">Reserved</SelectItem>
-                    <SelectItem value="maintenance">Maintenance</SelectItem>
-                    <SelectItem value="soon">Soon</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

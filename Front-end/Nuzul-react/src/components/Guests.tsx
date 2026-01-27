@@ -382,7 +382,6 @@ export function Guests() {
 
                 <div className="space-y-2">
                   <Label htmlFor="room-select">Room</Label>
-                  {/* <Select> */}
                   <Select
                     value={newGuest.roomNumber}
                     onValueChange={(val) =>

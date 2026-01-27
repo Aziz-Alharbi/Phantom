@@ -83,7 +83,9 @@ function AppLayout({
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const receptionistAccessiblePages = useMemo(
-    () => ["dashboard", "rooms", "bookings", "guests", "floorplan", "maintenance"],
+    () => ["dashboard", "rooms", "bookings", "guests", 
+    //  "floorplan", 
+      "maintenance"],
     []
   );
 
@@ -94,7 +96,7 @@ function AppLayout({
       { id: "bookings", name: "Bookings", icon: Calendar, to: "/app/bookings" },
       { id: "guests", name: "Guests", icon: Users, to: "/app/guests" },
       { id: "contracts", name: "Contracts", icon: FileText, to: "/app/contracts" },
-      { id: "floorplan", name: "Floor Plan", icon: Building2, to: "/app/floorplan" },
+      // { id: "floorplan", name: "Floor Plan", icon: Building2, to: "/app/floorplan" },
       { id: "cameras", name: "Camera Monitoring", icon: Video, to: "/app/cameras" },
       { id: "maintenance", name: "Maintenance", icon: Wrench, to: "/app/maintenance" },
       { id: "pricing", name: "Pricing Management", icon: DollarSign, to: "/app/pricing" },
@@ -366,7 +368,7 @@ path="/app"
           <Route path="bookings" element={<Bookings />} />
           <Route path="guests" element={<Guests />} />
           <Route path="contracts" element={<Contracts />} />
-          <Route path="floorplan" element={<FloorPlan />} />
+          {/* <Route path="floorplan" element={<FloorPlan />} /> */}
           <Route path="cameras" element={<CameraMonitoring />} />
           <Route path="maintenance" element={<Maintenance />} />
           <Route path="pricing" element={<PricingManagement />} />

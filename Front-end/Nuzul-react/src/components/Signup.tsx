@@ -16,7 +16,8 @@ import {
   Home,
   CheckCircle,
   ArrowLeft,
-  ArrowRight
+  ArrowRight,
+  PersonStanding
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -43,6 +44,8 @@ export function Signup({ onComplete, onBackToLogin, onPricing }: SignupProps) {
       const navigate = useNavigate();
 
   // Step 1: User Registration
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
@@ -277,32 +280,52 @@ export function Signup({ onComplete, onBackToLogin, onPricing }: SignupProps) {
 
               <form onSubmit={handleRegistrationSubmit} className="space-y-6">
                 {/* Contact Method Selection */}
+
+                <div className="space-y-2 grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Contact Method</Label>
-                  <div className="grid grid-cols-2 gap-3">
-                    <Button
-                      type="button"
-                      variant={contactMethod === 'email' ? 'default' : 'outline'}
-                      className="justify-start"
-                      onClick={() => setContactMethod('email')}
-                    >
-                      <Mail className="w-4 h-4 mr-2" />
-                      Email
-                    </Button>
-                    <Button
-                      type="button"
-                      variant={contactMethod === 'phone' ? 'default' : 'outline'}
-                      className="justify-start"
-                      onClick={() => setContactMethod('phone')}
-                    >
-                      <Shield className="w-4 h-4 mr-2" />
-                      Phone
-                    </Button>
+                  <Label htmlFor="hotel-name">First Name *</Label>
+                  <div className="relative">
+                    {/* <PersonStanding className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-neutral-400" /> */}
+                    <Input
+                      id="hotel-name"
+                      type="text"
+                      placeholder="e.g. John"
+                    //  className="pl-10"
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+
+                <Label htmlFor="hotel-name">Last Name *</Label>
+                  <div className="relative">
+                    {/* <PersonStanding className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-neutral-400" /> */}
+                    <Input
+                      id="hotel-name"
+                      type="text"
+                      placeholder="e.g. Doe"
+                    //  className="pl-10"
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                      required
+                    />
+                  </div>
                   </div>
                 </div>
 
-                {/* Email or Phone Input */}
-                {contactMethod === 'email' ? (
+
+
+
+                {/* <div className="space-y-2">
+                  <Label>Contact Method</Label>
+                </div> */}
+
+                {/* Email & Phone Input */}
+                {/* contactMethod === 'email' ? */}
+                <div className="space-y-2 grid grid-cols-2 gap-4">
+
                   <div className="space-y-2">
                     <Label htmlFor="email">Email Address *</Label>
                     <div className="relative">
@@ -318,8 +341,9 @@ export function Signup({ onComplete, onBackToLogin, onPricing }: SignupProps) {
                       />
                     </div>
                   </div>
-                ) : (
-                  <div className="space-y-2">
+
+
+                    <div className="space-y-2">
                     <Label htmlFor="phone">Phone Number *</Label>
                     <div className="relative">
                       <Shield className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-neutral-400" />
@@ -334,7 +358,10 @@ export function Signup({ onComplete, onBackToLogin, onPricing }: SignupProps) {
                       />
                     </div>
                   </div>
-                )}
+                  </div>
+                
+                  
+                
 
                 {/* Password */}
                 <div className="space-y-2">
