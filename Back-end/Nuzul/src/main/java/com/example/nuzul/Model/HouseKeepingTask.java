@@ -1,9 +1,7 @@
 package com.example.nuzul.Model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -22,18 +20,25 @@ public class HouseKeepingTask {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private Long hotelId;
-    private Long roomId;
+    @JsonIgnore
+    @ManyToOne
+    @JoinColumn(name = "hotel_id")
+    private Hotel hotel;
 
-    // optional link (إذا جاية من checkout/booking)
-    private Long bookingId;
+    @JsonIgnore
+    @ManyToOne
+    @JoinColumn(name = "room_id")
+    private Room room;
+
+    @JsonIgnore
+    @ManyToOne
+    @JoinColumn(name = "user_id")
+    private User assignedTo; // الموظف المسؤول
+
 
     private TaskType taskType;     // CLEANING / INSPECTION
     private Priority priority;     // HIGH / NORMAL / LOW
     private TaskStatus status;     // PENDING / STARTED / CLEANING / DONE / UNABLE
-
-    // assignment (بالبداية فاضي)
-    private Long assignedStaffId;
 
     // notes (نفس الحقل)
     private String notes;

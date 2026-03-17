@@ -3,7 +3,10 @@ package com.example.nuzul.Service;
 import com.example.nuzul.Api.ApiException;
 import com.example.nuzul.DTOin.ContractDTO;
 import com.example.nuzul.Model.Contract;
+import com.example.nuzul.Model.Guest;
+import com.example.nuzul.Model.Hotel;
 import com.example.nuzul.Repository.ContractRepository;
+import com.example.nuzul.Repository.HotelRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -14,12 +17,13 @@ import java.util.List;
 public class ContractService {
 
     private final ContractRepository contractRepository;
+    private final HotelRepository hotelRepository;
 
     public List<Contract> getAll (){
         return contractRepository.findAll();
     }
 
-    public Contract getContract (Integer id){
+    public Contract getContract (Long id){
         Contract contract = contractRepository.findContractById(id);
 
         if (contract == null){
@@ -31,8 +35,14 @@ public class ContractService {
     }
 
     public void add(ContractDTO contractDTO) {
+
+        Hotel hotel = hotelRepository.findById(contractDTO.getHotelId()).orElseThrow(() -> new RuntimeException("Hotel not found"));
+
         Contract contract = new Contract();
         // set DTO values
+
+        contract.setHotel(hotel);
+        contract.setStatus(Contract.ContractStatus.ACTIVE);
         contract.setVendorName(contractDTO.getVendorName());
         contract.setContractType(contractDTO.getContractType());
         contract.setContactPerson(contractDTO.getContactPerson());
@@ -40,14 +50,14 @@ public class ContractService {
         contract.setContactPhone(contractDTO.getContactPhone());
         contract.setDescription((contractDTO.getDescription()));
         contract.setEndDate((contractDTO.getEndDate()));
-        contract.setPaymentTerms((contractDTO.getPaymentTerms()));
+       // contract.setPaymentTerms((contractDTO.getPaymentTerms()));
         contract.setTotalValue((contractDTO.getTotalValue()));
         contract.setStartDate((contractDTO.getStartDate()));
 
         contractRepository.save(contract);
     }
 
-    public void updateContract(ContractDTO contractDTO, Integer id){
+    public void updateContract(ContractDTO contractDTO, Long id){
 
         Contract contract = contractRepository.findContractById(id);
 
@@ -62,14 +72,14 @@ public class ContractService {
         contract.setContactPhone(contractDTO.getContactPhone());
         contract.setDescription((contractDTO.getDescription()));
         contract.setEndDate((contractDTO.getEndDate()));
-        contract.setPaymentTerms((contractDTO.getPaymentTerms()));
+    //    contract.setPaymentTerms((contractDTO.getPaymentTerms()));
         contract.setTotalValue((contractDTO.getTotalValue()));
         contract.setStartDate((contractDTO.getStartDate()));
 
         contractRepository.save(contract);
     }
 
-    public void deleteContract(Integer id){
+    public void deleteContract(Long id){
 
         Contract contract = contractRepository.findContractById(id);
 
@@ -95,7 +105,7 @@ public class ContractService {
         return contractRepository.findAll().size();
     }
 
-    public List<Contract> getRoomsByStatus(Contract.ContractStatus status){
+    public List<Contract> getContractsByStatus(Contract.ContractStatus status){
         return contractRepository.findAllByStatus(status);
     }
 
@@ -114,4 +124,22 @@ public class ContractService {
 
         return sum;
     }
+
+
+
+
+    //    private String vendorName //private ContractType contractType; // private String contactPerson;
+
+    public List<Contract> searchGuestsByNameOrEmailOrPhone(String vendorName, Contract.ContractType contractType, String contactPerson) {
+        return contractRepository.findByVendorNameContainingIgnoreCaseOrContractTypeOrContactPerson(vendorName, contractType, contactPerson );
+    }
+
+
+
+
+
+
+
+
+
 }

@@ -1,9 +1,7 @@
 package com.example.nuzul.Model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -20,10 +18,12 @@ import java.time.LocalDate;
 
 public class Contract {
 
+
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    private Long hotelId;
+
 
     private String vendorName;
     private ContractType contractType;   // LAUNDRY, CATERING...
@@ -40,16 +40,22 @@ public class Contract {
     private String contactPhone;
     private String contactEmail;
 
-    private String paymentTerms;          // Net 15, Net 30, Due on receipt
+   // private String paymentTerms;          // Net 15, Net 30, Due on receipt
 
     private ContractStatus status;        // ACTIVE / EXPIRING / EXPIRED
+
+    @JsonIgnore
+    @ManyToOne
+    @JoinColumn(name = "hotel_id")
+    private Hotel hotel;
+
 
     public enum ContractType {
         LAUNDRY, CATERING, MAINTENANCE, SECURITY, IT, OTHER
     }
 
     public enum ContractStatus {
-        ACTIVE, EXPIRING, EXPIRED
+        ACTIVE, EXPIRING, EXPIRED, TERMINATED
     }
 
 }

@@ -19,6 +19,8 @@ import java.time.LocalDateTime;
 
 public class CameraDTO {
 
+    private Long hotelId;
+
     @NotEmpty(message = "Contact person cannot be null")
     private String name;        // Lobby - Main Entrance
 

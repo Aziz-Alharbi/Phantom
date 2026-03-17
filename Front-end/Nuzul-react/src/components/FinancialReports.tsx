@@ -1,11 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card } from './ui/card';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import { 
-  DollarSign,
+  PoundSterling,
   TrendingUp,
-  TrendingDown,
   Calendar,
   Download,
   FileSpreadsheet,
@@ -41,6 +40,8 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts';
+import type { Financial } from '../types/financial';
+
 
 type TimeRange = '7days' | '30days' | '90days' | 'custom';
 
@@ -57,22 +58,29 @@ interface RoomTypeRevenue {
   avgRate: number;
 }
 
-interface FinancialTransaction {
-  id: string;
-  date: string;
-  description: string;
-  roomType: string;
-  bookingId: string;
-  guestName: string;
-  amount: number;
-  paymentMethod: string;
-  status: string;
-}
+
 
 export function FinancialReports() {
+  // All state is now local and static
+  const [loading] = useState(false);
+  const [error] = useState("");
+  // Mock transactions data
+  const transactions: Financial[] = [
+    { id: 'TXN-1001', type: 'income', date: '2025-01-02', description: 'Room Booking', category: 'Booking', amount: 1200, status: 'completed' },
+    { id: 'TXN-1002', type: 'income', date: '2025-01-03', description: 'Restaurant', category: 'F&B', amount: 350, status: 'completed' },
+    { id: 'TXN-1003', type: 'income', date: '2025-01-04', description: 'Spa Service', category: 'Spa', amount: 500, status: 'pending' },
+    { id: 'TXN-1004', type: 'income', date: '2025-01-05', description: 'Room Booking', category: 'Booking', amount: 1800, status: 'completed' },
+    { id: 'TXN-1005', type: 'income', date: '2025-01-06', description: 'Laundry', category: 'Other', amount: 150, status: 'completed' },
+    { id: 'TXN-1006', type: 'income', date: '2025-01-07', description: 'Room Booking', category: 'Booking', amount: 2100, status: 'completed' },
+    { id: 'TXN-1007', type: 'income', date: '2025-01-08', description: 'Mini Bar', category: 'F&B', amount: 200, status: 'pending' },
+  ];
   const [timeRange, setTimeRange] = useState<TimeRange>('30days');
   const [startDate, setStartDate] = useState('2025-01-01');
   const [endDate, setEndDate] = useState('2025-01-31');
+
+
+
+
 
   // Mock revenue trend data
   const revenueData: RevenueData[] = [
@@ -92,98 +100,6 @@ export function FinancialReports() {
     { roomType: 'Suite', revenue: 90000, bookings: 300, avgRate: 300 },
     { roomType: 'Penthouse', revenue: 75000, bookings: 150, avgRate: 500 },
   ];
-
-  // Mock financial transactions
-  const [transactions] = useState<FinancialTransaction[]>([
-    {
-      id: 'TXN-001',
-      date: '2025-01-30',
-      description: 'Room Booking Payment',
-      roomType: 'Suite',
-      bookingId: 'BK-1234',
-      guestName: 'John Smith',
-      amount: 1200,
-      paymentMethod: 'Credit Card',
-      status: 'Completed',
-    },
-    {
-      id: 'TXN-002',
-      date: '2025-01-30',
-      description: 'Room Booking Payment',
-      roomType: 'Deluxe',
-      bookingId: 'BK-1235',
-      guestName: 'Sarah Johnson',
-      amount: 720,
-      paymentMethod: 'Debit Card',
-      status: 'Completed',
-    },
-    {
-      id: 'TXN-003',
-      date: '2025-01-29',
-      description: 'Room Booking Payment',
-      roomType: 'Penthouse',
-      bookingId: 'BK-1236',
-      guestName: 'Michael Brown',
-      amount: 2000,
-      paymentMethod: 'Bank Transfer',
-      status: 'Completed',
-    },
-    {
-      id: 'TXN-004',
-      date: '2025-01-29',
-      description: 'Room Booking Payment',
-      roomType: 'Standard',
-      bookingId: 'BK-1237',
-      guestName: 'Emily Davis',
-      amount: 480,
-      paymentMethod: 'Credit Card',
-      status: 'Completed',
-    },
-    {
-      id: 'TXN-005',
-      date: '2025-01-28',
-      description: 'Room Booking Payment',
-      roomType: 'Suite',
-      bookingId: 'BK-1238',
-      guestName: 'David Wilson',
-      amount: 1500,
-      paymentMethod: 'Credit Card',
-      status: 'Completed',
-    },
-    {
-      id: 'TXN-006',
-      date: '2025-01-28',
-      description: 'Room Booking Payment',
-      roomType: 'Deluxe',
-      bookingId: 'BK-1239',
-      guestName: 'Lisa Anderson',
-      amount: 900,
-      paymentMethod: 'PayPal',
-      status: 'Completed',
-    },
-    {
-      id: 'TXN-007',
-      date: '2025-01-27',
-      description: 'Room Booking Payment',
-      roomType: 'Standard',
-      bookingId: 'BK-1240',
-      guestName: 'James Taylor',
-      amount: 360,
-      paymentMethod: 'Credit Card',
-      status: 'Pending',
-    },
-    {
-      id: 'TXN-008',
-      date: '2025-01-27',
-      description: 'Room Booking Payment',
-      roomType: 'Penthouse',
-      bookingId: 'BK-1241',
-      guestName: 'Jennifer Martinez',
-      amount: 2500,
-      paymentMethod: 'Bank Transfer',
-      status: 'Completed',
-    },
-  ]);
 
   const handleTimeRangeChange = (value: TimeRange) => {
     setTimeRange(value);
@@ -313,7 +229,7 @@ export function FinancialReports() {
         <Card className="col-span-3 p-6">
           <div className="flex items-center justify-between mb-4">
             <div className="w-12 h-12 bg-green-50 rounded-lg flex items-center justify-center">
-              <DollarSign className="w-6 h-6 text-green-600" />
+              <PoundSterling className="w-6 h-6 text-green-600" />
             </div>
             <Badge className={revenueGrowth >= 0 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}>
               {revenueGrowth >= 0 ? <ArrowUp className="w-3 h-3 mr-1" /> : <ArrowDown className="w-3 h-3 mr-1" />}
@@ -374,7 +290,8 @@ export function FinancialReports() {
       {/* Charts Section */}
       <div className="grid-12 gap-6">
         {/* Revenue Trend Chart */}
-        <Card className="col-span-8 p-6">
+
+        {/* <Card className="col-span-8 p-6">
           <h3 className="text-neutral-900 mb-6">Revenue Trend</h3>
           <ResponsiveContainer width="100%" height={300}>
             <LineChart data={revenueData}>
@@ -396,8 +313,6 @@ export function FinancialReports() {
                   borderRadius: '8px',
                   padding: '12px'
                 }}
-                // formatter={(value: number) => [`$${value.toLocaleString()}`, 'Revenue']}
-
                 formatter={(value?: number, name?: string) => {
                   const v = value ?? 0;
                   if (name === "Revenue") return `$${v.toLocaleString()}`;
@@ -418,10 +333,10 @@ export function FinancialReports() {
               />
             </LineChart>
           </ResponsiveContainer>
-        </Card>
+        </Card> */}
 
         {/* Revenue Distribution Pie Chart */}
-        <Card className="col-span-4 p-6">
+        {/* <Card className="col-span-4 p-6">
           <h3 className="text-neutral-900 mb-6">Revenue by Room Type</h3>
           <ResponsiveContainer width="100%" height={300}>
             <PieChart>
@@ -460,7 +375,7 @@ export function FinancialReports() {
               
             </PieChart>
           </ResponsiveContainer>
-        </Card>
+        </Card> */}
 
         {/* Room Type Revenue Bar Chart */}
         <Card className="col-span-12 p-6">
@@ -586,10 +501,8 @@ export function FinancialReports() {
                 <tr>
                   <th className="text-left p-4 text-neutral-900">Transaction ID</th>
                   <th className="text-left p-4 text-neutral-900">Date</th>
-                  <th className="text-left p-4 text-neutral-900">Guest</th>
-                  <th className="text-left p-4 text-neutral-900">Booking ID</th>
-                  <th className="text-left p-4 text-neutral-900">Room Type</th>
-                  <th className="text-left p-4 text-neutral-900">Payment Method</th>
+                  <th className="text-left p-4 text-neutral-900">Description</th>
+                  <th className="text-left p-4 text-neutral-900">Category</th>
                   <th className="text-right p-4 text-neutral-900">Amount</th>
                   <th className="text-center p-4 text-neutral-900">Status</th>
                 </tr>
@@ -599,15 +512,13 @@ export function FinancialReports() {
                   <tr key={transaction.id} className="border-t border-neutral-200 hover:bg-neutral-50">
                     <td className="p-4 text-neutral-900">{transaction.id}</td>
                     <td className="p-4 text-neutral-600">{transaction.date}</td>
-                    <td className="p-4 text-neutral-900">{transaction.guestName}</td>
-                    <td className="p-4 text-neutral-600">{transaction.bookingId}</td>
-                    <td className="p-4 text-neutral-600">{transaction.roomType}</td>
-                    <td className="p-4 text-neutral-600">{transaction.paymentMethod}</td>
-                    <td className="p-4 text-right text-neutral-900">${transaction.amount.toLocaleString()}</td>
+                    <td className="p-4 text-neutral-900">{transaction.description}</td>
+                    <td className="p-4 text-neutral-600">{transaction.category}</td>
+                    <td className="p-4 text-neutral-600">${transaction.amount.toLocaleString()}</td>
                     <td className="p-4 text-center">
                       <Badge 
-                        variant={transaction.status === 'Completed' ? 'default' : 'secondary'}
-                        className={transaction.status === 'Completed' ? 'bg-green-100 text-green-700 hover:bg-green-100' : 'bg-yellow-100 text-yellow-700 hover:bg-yellow-100'}
+                        variant={transaction.status === 'completed' ? 'default' : 'secondary'}
+                        className={transaction.status === 'completed' ? 'bg-green-100 text-green-700 hover:bg-green-100' : 'bg-yellow-100 text-yellow-700 hover:bg-yellow-100'}
                       >
                         {transaction.status}
                       </Badge>
@@ -617,9 +528,9 @@ export function FinancialReports() {
               </tbody>
               <tfoot className="bg-neutral-50 border-t-2 border-neutral-300">
                 <tr>
-                  <td colSpan={6} className="p-4 text-right text-neutral-900">Total</td>
+                  <td colSpan={4} className="p-4 text-right text-neutral-900">Total</td>
                   <td className="p-4 text-right text-neutral-900">
-                    ${transactions.reduce((sum, t) => sum + t.amount, 0).toLocaleString()}
+                    ${transactions.reduce((sum: number, t: Financial) => sum + t.amount, 0).toLocaleString()}
                   </td>
                   <td></td>
                 </tr>

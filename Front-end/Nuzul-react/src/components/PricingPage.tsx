@@ -10,6 +10,7 @@ interface PricingTier {
   priceDetail: string;
   isCustom: boolean;
   highlighted?: boolean;
+
 }
 
 interface FAQ {
@@ -21,27 +22,27 @@ interface PricingPageProps {
 }
 
 export function PricingPage({ onPricing }: PricingPageProps) {
-      const navigate = useNavigate();
+  const navigate = useNavigate();
 
   const [openFaqIndex, setOpenFaqIndex] = useState<
     number | null
   >(null);
 
-//   const features = [];
+  //   const features = [];
 
   const pricingTiers: PricingTier[] = [
     {
       name: "Starter",
       roomRange: "Up to 20 Rooms",
       price: "199–299",
-      priceDetail: "SAR / month",
+      priceDetail: "£ / month",
       isCustom: false,
     },
     {
       name: "Professional",
       roomRange: "21–50 Rooms",
       price: "399–599",
-      priceDetail: "SAR / month",
+      priceDetail: "£ / month",
       isCustom: false,
       highlighted: true,
     },
@@ -81,47 +82,47 @@ export function PricingPage({ onPricing }: PricingPageProps) {
   return (
     <div className="min-h-screen bg-[#F4F6F8]">
 
-<nav className="border-b border-neutral-200 bg-white/95 backdrop-blur-sm sticky top-0 z-50">
-  <div className="container-grid">
-    <div className="grid grid-cols-3 items-center py-6">
-      
-      {/* Left */}
-      <div className="justify-self-start">
-        <button
-          onClick={() => navigate(-1)}
-          className="text-[#0F2A44] hover:underline"
-        >
-          ← Back
-        </button>
-      </div>
+      <nav className="border-b border-neutral-200 bg-white/95 backdrop-blur-sm sticky top-0 z-50">
+        <div className="container-grid">
+          <div className="grid grid-cols-3 items-center py-6">
 
-      {/* Center */}
-      <div className="justify-self-center flex items-center gap-2">
-        <Bed className="w-8 h-8 text-[#0F2A44]" />
-        <span className="text-[#0F2A44] font-semibold text-2xl">
-          Nuzul
-        </span>
-      </div>
+            {/* Left */}
+            <div className="justify-self-start">
+              <button
+                onClick={() => navigate(-1)}
+                className="text-[#0F2A44] hover:underline"
+              >
+                ← Back
+              </button>
+            </div>
 
-      {/* Right */}
-      <div className="justify-self-end">
-        <Button
+            {/* Center */}
+            <div className="justify-self-center flex items-center gap-2">
+              <Bed className="w-8 h-8 text-[#0F2A44]" />
+              <span className="text-[#0F2A44] font-semibold text-2xl">
+                Maskan
+              </span>
+            </div>
+
+            {/* Right */}
+            <div className="justify-self-end">
+              <Button
                 onClick={onPricing}
                 className=" bg-[#0F2A44] hover:bg-[#1a3a5a] text-white"
               >
                 Get Started
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
-      </div>
+            </div>
 
-    </div>
-  </div>
-</nav>
+          </div>
+        </div>
+      </nav>
 
 
 
       {/* Hero Section */}
-        <section className="mt-8 pt-24 pb-16 px-6">
+      <section className="mt-8 pt-24 pb-16 px-6">
 
         <div className="max-w-7xl mx-auto text-center">
           <h2 className="text-4xl md:text-5xl font-bold text-[#0F2A44] mb-6">
@@ -136,18 +137,17 @@ export function PricingPage({ onPricing }: PricingPageProps) {
 
       {/* Pricing Cards */}
       {/* <section className="pb-16 px-6"> */}
-        <section className="py-16 px-6 mb-8">
+      <section className="py-16 px-6 mb-8">
 
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {pricingTiers.map((tier, index) => (
               <div
                 key={index}
-                className={`bg-white rounded-2xl p-8 transition-all ${
-                  tier.highlighted
+                className={`bg-white rounded-2xl p-8 transition-all ${tier.highlighted
                     ? "ring-2 ring-[#2E8B57] shadow-xl scale-105"
                     : "shadow-lg hover:shadow-xl"
-                }`}
+                  }`}
               >
                 {tier.highlighted && (
                   <div className="inline-block bg-[#2E8B57] text-white text-sm font-medium px-4 py-1.5 rounded-full mb-4">
@@ -205,13 +205,12 @@ export function PricingPage({ onPricing }: PricingPageProps) {
                 </ul> */}
 
                 <button
-                  className={`w-full py-3.5 rounded-lg font-medium transition-all flex items-center justify-center gap-2 ${
-                    tier.isCustom
+                  className={`w-full py-3.5 rounded-lg font-medium transition-all flex items-center justify-center gap-2 ${tier.isCustom
                       ? "bg-white border-2 border-[#0F2A44] text-[#0F2A44] hover:bg-[#0F2A44] hover:text-white"
                       : tier.highlighted
                         ? "bg-[#2E8B57] text-white hover:bg-[#247047]"
                         : "bg-[#0F2A44] text-white hover:bg-[#1a3d5f]"
-                  }`}
+                    }`}
                 >
                   {tier.isCustom
                     ? "Contact Sales"
@@ -242,7 +241,7 @@ export function PricingPage({ onPricing }: PricingPageProps) {
               Frequently Asked Questions
             </h2>
             <p className="text-gray-600">
-              Everything you need to know about Nuzul pricing
+              Everything you need to know about Maskan pricing
             </p>
           </div>
 
@@ -304,7 +303,7 @@ export function PricingPage({ onPricing }: PricingPageProps) {
             Ready to manage your hotel from one place?
           </h2>
           <p className="text-xl text-gray-200 mb-8 max-w-2xl mx-auto">
-            Join hotel owners who trust Nuzul to streamline
+            Join hotel owners who trust Maskan to streamline
             their operations, manage staff, and deliver
             exceptional guest experiences.
           </p>
@@ -326,12 +325,12 @@ export function PricingPage({ onPricing }: PricingPageProps) {
 
       {/* Footer */}
       {/* <footer className="bg-[#0F2A44] text-white py-12 px-6"> */}
-        <footer className="mt-44 bg-[#0F2A44] text-white py-12 px-6">
+      <footer className="mt-44 bg-[#0F2A44] text-white py-12 px-6">
 
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
             <div>
-              <h3 className="font-semibold mb-4">Nuzul</h3>
+              <h3 className="font-semibold mb-4">Maskan</h3>
               <p className="text-gray-400 text-sm">
                 Complete hotel management system for modern
                 hospitality.
@@ -418,7 +417,7 @@ export function PricingPage({ onPricing }: PricingPageProps) {
             </div>
           </div>
           <div className="border-t border-gray-700 pt-8 text-center text-sm text-gray-400">
-            <p>© 2026 Nuzul. All rights reserved.</p>
+            <p>© 2026 Maskan. All rights reserved.</p>
           </div>
         </div>
       </footer>

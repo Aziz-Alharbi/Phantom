@@ -16,13 +16,13 @@ import lombok.Setter;
 
 public class UserLoginDTO {
 
-    @NotEmpty(message = "Email cannot be null")
     @Email(message = "Email is not valid")
     private String email;
 
     @NotEmpty(message = "Password cannot be null")
     private String password;
 
+    private String employeeId;
 
 
 }

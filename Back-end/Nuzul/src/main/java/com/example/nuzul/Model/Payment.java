@@ -1,9 +1,7 @@
 package com.example.nuzul.Model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -17,26 +15,45 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @NoArgsConstructor
 @Entity
-
 public class Payment {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private Long hotelId;
+    @JsonIgnore
+    @ManyToOne(optional = true)
+    @JoinColumn(name = "hotel_id")
+    private Hotel hotel;
 
-    // One of them should be set
-    private Long bookingId;        // guest payment
-    private Long subscriptionId;   // hotel owner payment
 
+    @JsonIgnore
+    @ManyToOne(optional = true)
+    @JoinColumn(name = "booking_id")
+    private Booking booking;
+
+
+    @JsonIgnore
+    @ManyToOne(optional = true)
+    @JoinColumn(name = "subscription_id")
+    private Subscription subscription;   // hotel owner payment
+
+    private String stripeCustomerEmail;
+    private String stripeEventId;
     private BigDecimal amount;
     private String currency;       // "SAR", "GBP"
 
+    @Enumerated(EnumType.STRING)
     private PaymentMethod method;  // CARD / CASH / BANK_TRANSFER / WALLET
+
+    @Enumerated(EnumType.STRING)
     private PaymentStatus status;  // PENDING / PAID / FAILED / REFUNDED / PARTIALLY_REFUNDED
 
-    private String transactionRef; // from payment gateway or internal ref
+    // Stripe fields
+    private String stripeSessionId;        // cs_test_...
+    private String stripePaymentIntentId;  // pi_... (optional)
+
+    private String transactionRef; // can store Stripe charge/payment id or internal ref
     private String notes;
 
     private LocalDateTime createdAt;
@@ -50,4 +67,8 @@ public class Payment {
         PENDING, PAID, FAILED, REFUNDED, PARTIALLY_REFUNDED
     }
 
+    @PrePersist
+    public void prePersist(){
+        this.createdAt = LocalDateTime.now();
+    }
 }

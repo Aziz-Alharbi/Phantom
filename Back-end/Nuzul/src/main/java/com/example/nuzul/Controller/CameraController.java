@@ -18,7 +18,7 @@ public class CameraController {
 
 
     @GetMapping("/get/{id}")
-    public ResponseEntity<?> getCamera(@PathVariable Integer id ) {
+    public ResponseEntity<?> getCamera(@PathVariable Long id ) {
         return ResponseEntity.status(HttpStatus.OK).body(cameraService.getCamera(id));
     }
 
@@ -34,13 +34,13 @@ public class CameraController {
     }
 
     @PutMapping("/update/{id}")
-    public ResponseEntity<?> updateCamera(@Valid @RequestBody CameraDTO cameraDTO , @PathVariable Integer id ) {
+    public ResponseEntity<?> updateCamera(@Valid @RequestBody CameraDTO cameraDTO , @PathVariable Long id ) {
         cameraService.updateCamera(cameraDTO, id);
         return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse("Camera has been updated successfully !"));
     }
 
     @DeleteMapping("/delete/{id}")
-    public ResponseEntity<?> deleteCamera(@PathVariable Integer id ) {
+    public ResponseEntity<?> deleteCamera(@PathVariable Long id ) {
         cameraService.deleteCamera(id);
         return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse("Camera has been deleted successfully !"));
     }

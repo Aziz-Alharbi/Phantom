@@ -1,9 +1,7 @@
 package com.example.nuzul.Model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -11,6 +9,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Getter
 @Setter
@@ -23,23 +22,40 @@ public class Room {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    private Long hotelId;
+
+    @JsonIgnore
+    @ManyToOne
+    @JoinColumn(name = "hotel_id", nullable = false)
+    private Hotel hotel;
+
+
+    @OneToMany(mappedBy = "room")
+    private List<Booking> bookings;
+
+    @OneToMany(mappedBy = "room")
+    private List<HouseKeepingTask> housekeepingTasks;
+
+    @OneToMany(mappedBy = "room")
+    private List<Tasks> tasks;
+
+    @JsonIgnore
+    @ManyToOne
+    @JoinColumn(name = "room_type_id", nullable = false)
+    private RoomType roomType;
 
     private String roomNumber;   // 305
-    private RoomType type;       // SINGLE, DOUBLE
+
     private RoomStatus status;   // AVAILABLE, OCCUPIED ...
     private Integer floor;
     private Integer capacity;
-    private Double pricePerNight;
+    private BigDecimal pricePerNight;
     // optional
     private String imageUrl;
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
-    public enum RoomType {
-        SINGLE, DOUBLE, SUITE, DELUXE
-    }
+
 
     public enum RoomStatus {
         AVAILABLE, OCCUPIED, RESERVED, MAINTENANCE, SOON

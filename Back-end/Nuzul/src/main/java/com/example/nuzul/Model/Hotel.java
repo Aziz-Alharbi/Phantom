@@ -1,15 +1,13 @@
 package com.example.nuzul.Model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Getter
 @Setter
@@ -20,16 +18,19 @@ import java.time.LocalDateTime;
 
 public class Hotel {
 
+
+
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     private String name;
 
-    private Long userId;
+    @OneToOne
+    @JoinColumn(name = "owner_id", nullable = false)
+    private User owner;
 
-//    private String email;
-//    private String phone;
 
     private String country;
     private String city;
@@ -40,12 +41,50 @@ public class Hotel {
 
     private Integer totalRooms;
 
+    @Enumerated(EnumType.STRING)
     private HotelStatus status;   // ACTIVE / SUSPENDED
+
+
+    @OneToMany(mappedBy = "hotel")
+    private List<Room> rooms;
+
+    @OneToMany(mappedBy = "hotel")
+    private List<Camera> cameras;
+
+    @OneToMany(mappedBy = "hotel")
+    private List<Contract> contracts;
+
+    @OneToMany(mappedBy = "hotel")
+    private List<RoomType> roomTypes;
+
+    @OneToMany(mappedBy = "hotel")
+    private List<Subscription> subscriptions;
+
+    @OneToMany(mappedBy = "hotel")
+    private List<HouseKeepingTask> housekeepingTasks;
+
+    @OneToMany(mappedBy = "hotel")
+    private List<Tasks> tasks;
+
+    @OneToMany(mappedBy = "hotel")
+    private List<Invoice> invoices;
+
+    //@JsonIgnore
+    @OneToMany(mappedBy = "hotel")
+    private List<Guest> guests;
+
+
 
     private LocalDateTime createdAt;
 
     public enum HotelStatus {
         ACTIVE, SUSPENDED
     }
+
+    @PrePersist
+    public void prePersist() {
+        this.createdAt = LocalDateTime.now();
+    }
+
 
 }

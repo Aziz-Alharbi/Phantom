@@ -10,7 +10,7 @@ import {
   AlertCircle, 
   Bed,
   Users,
-  DollarSign,
+  PoundSterling,
   X 
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -373,8 +373,8 @@ export function RoomImport({ onImport, onCancel }: RoomImportProps) {
                         <span>Up to {room.capacity} guest{room.capacity > 1 ? 's' : ''}</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <DollarSign className="w-4 h-4" />
-                        <span>${room.price}/night</span>
+                        <PoundSterling className="w-4 h-4" />
+                        <span>£{room.price}/night</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <span>Floor {room.floor}</span>

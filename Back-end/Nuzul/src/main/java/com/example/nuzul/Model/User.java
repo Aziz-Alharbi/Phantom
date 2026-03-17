@@ -1,5 +1,6 @@
 package com.example.nuzul.Model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -25,23 +26,24 @@ public class User {
     private String email;
     private String password;
 
-    @Enumerated(EnumType.STRING)
+
+    @ManyToOne
+    @JoinColumn(name = "hotel_id", nullable = true)
+    private Hotel hotel;
+
+    @JsonIgnore
+    @ManyToOne
+    @JoinColumn(name = "role_id", nullable = false)
     private Role role;
 
     private String employeeId;
-    private Long hotelId;
     private String phone;
 
-  //  @Enumerated(EnumType.STRING)
+    @Enumerated(EnumType.STRING)
     private Status status;
 
     private LocalDateTime createdAt;
     private LocalDateTime lastLoginAt;
-
-
-    public enum Role {
-        OWNER, MANAGER, RECEPTIONIST, HOUSEKEEPER
-    }
 
     public enum Status {
         ACTIVE, INACTIVE

@@ -18,6 +18,9 @@ import java.time.LocalDate;
 
 public class ContractDTO {
 
+    @NotNull(message = "Hotel cannot be null")
+    private Long hotelId;
+
     @NotEmpty(message = "Vendor name cannot be null")
     private String vendorName;
 
@@ -46,8 +49,8 @@ public class ContractDTO {
     @NotEmpty(message = "Contact email cannot be null")
     private String contactEmail;
 
-    @NotEmpty(message = "Payment terms cannot be null")
-    private String paymentTerms;          // Net 15, Net 30, Due on receipt
+  //  @NotEmpty(message = "Payment terms cannot be null")
+  //  private String paymentTerms;          // Net 15, Net 30, Due on receipt
 
     private Contract.ContractStatus status;        // ACTIVE / EXPIRING / EXPIRED
 

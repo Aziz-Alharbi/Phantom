@@ -18,7 +18,7 @@ public class OfferController {
 
 
     @GetMapping("/get/{id}")
-    public ResponseEntity<?> getOffer(@PathVariable Integer id ) {
+    public ResponseEntity<?> getOffer(@PathVariable Long id ) {
         return ResponseEntity.status(HttpStatus.OK).body(offerService.getOffer(id));
     }
 
@@ -35,13 +35,13 @@ public class OfferController {
     }
 
     @PutMapping("/update/{id}")
-    public ResponseEntity<?> updateOffer(@Valid @RequestBody OfferDTO offerDTO, @PathVariable Integer id ) {
+    public ResponseEntity<?> updateOffer(@Valid @RequestBody OfferDTO offerDTO, @PathVariable Long id ) {
         offerService.updateOffer(offerDTO, id);
         return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse("Offer has been updated successfully !"));
     }
 
     @DeleteMapping("/delete/{id}")
-    public ResponseEntity<?> deleteOffer(@PathVariable Integer id ) {
+    public ResponseEntity<?> deleteOffer(@PathVariable Long id ) {
         offerService.deleteOffer(id);
         return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse("Offer has been deleted successfully !"));
     }

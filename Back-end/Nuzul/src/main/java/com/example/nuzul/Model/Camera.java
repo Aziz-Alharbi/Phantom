@@ -1,5 +1,6 @@
 package com.example.nuzul.Model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -19,7 +20,6 @@ public class Camera {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    private Long hotelId;
 
     private String name;        // Lobby - Main Entrance
     private String location;    // Lobby, Parking, Floor 3
@@ -29,6 +29,12 @@ public class Camera {
 
     private LocalDateTime lastOnlineAt;
     private LocalDateTime createdAt;
+
+    @JsonIgnore
+    @ManyToOne
+    @JoinColumn(name = "hotel_id")
+    private Hotel hotel;
+
 
     public enum CameraStatus {
         ONLINE, OFFLINE, DISABLED

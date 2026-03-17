@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Card } from './ui/card';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
-import { Building2, Bed, Users, DollarSign, Wifi, Tv, Coffee } from 'lucide-react';
+import { Building2, Bed, Users, PoundSterling, Wifi, Tv, Coffee } from 'lucide-react';
 import hotelImage from "../assets/2f8d3683fb9b80cd68deb62f4cca6b07fdd2765e.png";
 import {
   Dialog,
@@ -277,10 +277,10 @@ export function FloorPlan() {
 
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-neutral-600">
-                  <DollarSign className="w-4 h-4" />
+                  <PoundSterling className="w-4 h-4" />
                   <span>Price</span>
                 </div>
-                <span className="text-neutral-900">${selectedRoom.price}/night</span>
+                <span className="text-neutral-900">£{selectedRoom.price}/night</span>
               </div>
 
               <div className="pt-4 border-t border-neutral-200">

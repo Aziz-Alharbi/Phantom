@@ -2,11 +2,15 @@ package com.example.nuzul.Service;
 
 import com.example.nuzul.Api.ApiException;
 import com.example.nuzul.DTOin.OfferDTO;
+import com.example.nuzul.Model.Booking;
 import com.example.nuzul.Model.Offer;
+import com.example.nuzul.Model.Room;
 import com.example.nuzul.Repository.OfferRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 @Service
@@ -19,7 +23,7 @@ public class OfferService {
         return offerRepository.findAll();
     }
 
-    public Offer getOffer (Integer id){
+    public Offer getOffer (Long id){
         Offer offer = offerRepository.findOfferById(id);
 
         if (offer == null){
@@ -45,7 +49,7 @@ public class OfferService {
         offerRepository.save(offer);
     }
 
-    public void updateOffer(OfferDTO offerDTO, Integer id){
+    public void updateOffer(OfferDTO offerDTO, Long id){
 
         Offer offer = offerRepository.findOfferById(id);
 
@@ -64,7 +68,7 @@ public class OfferService {
         offerRepository.save(offer);
     }
 
-    public void deleteOffer(Integer id){
+    public void deleteOffer(Long id){
 
         Offer offer = offerRepository.findOfferById(id);
 
@@ -74,5 +78,47 @@ public class OfferService {
 
         offerRepository.delete(offer);
     }
+
+    public Integer getActiveOffers(){
+        return offerRepository.findAllByStatus(Offer.OfferStatus.ACTIVE).size();
+    }
+
+
+//    public List<Offer> getOffersByStartDate(LocalDate startDate){
+//        return offerRepository.findAllByStartDate(startDate);
+//    }
+//
+//    public List<Offer> getOffersByEndDate(LocalDate endDate){
+//        return offerRepository.findAllByEndDate(endDate);
+//    }
+//
+//    public List<Offer> getOffersByDuration(Integer endDate) {
+//
+//
+//        long days = ChronoUnit.DAYS.between(
+//                bookingDTO.getCheckInDate(),
+//                bookingDTO.getCheckOutDate()
+//        );
+//
+//
+//        return offerRepository.findAllByEndDate(endDate);
+//
+//    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 }

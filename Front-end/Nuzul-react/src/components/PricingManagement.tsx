@@ -1,14 +1,13 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card } from './ui/card';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
-import { 
-  DollarSign,
+import {
+  PoundSterling,
   Plus,
   Edit,
   Trash2,
   TrendingUp,
-  TrendingDown,
   Calendar,
   Percent,
   Tag,
@@ -47,10 +46,14 @@ import {
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Textarea } from './ui/textarea';
+import pricingService from '../services/roomTypeService';
+import offerService from "../services/offerService";
+import type { Offer } from '../types/offer';
+
 
 type Season = 'spring' | 'summer' | 'fall' | 'winter';
-type RoomType = 'standard' | 'deluxe' | 'suite' | 'penthouse';
-type DiscountType = 'percentage' | 'fixed';
+type RoomType = 'SINGLE' | 'DOUBLE' | 'SUITE' | 'DELUXE';
+type DiscountType = 'PERCENTAGE' | 'FIXED';
 
 interface SeasonalRate {
   season: Season;
@@ -82,100 +85,10 @@ interface SpecialOffer {
 }
 
 export function PricingManagement() {
-  const [roomPricing, setRoomPricing] = useState<RoomPricing[]>([
-    {
-      id: 'price-001',
-      roomType: 'standard',
-      basePrice: 120,
-      currentPrice: 120,
-      seasonalRates: [
-        { season: 'spring', multiplier: 1.0, startDate: 'Mar 20', endDate: 'Jun 19' },
-        { season: 'summer', multiplier: 1.3, startDate: 'Jun 20', endDate: 'Sep 21' },
-        { season: 'fall', multiplier: 1.1, startDate: 'Sep 22', endDate: 'Dec 20' },
-        { season: 'winter', multiplier: 0.9, startDate: 'Dec 21', endDate: 'Mar 19' },
-      ],
-      peakMultiplier: 1.2,
-      lowDemandDiscount: 15,
-    },
-    {
-      id: 'price-002',
-      roomType: 'deluxe',
-      basePrice: 180,
-      currentPrice: 180,
-      seasonalRates: [
-        { season: 'spring', multiplier: 1.0, startDate: 'Mar 20', endDate: 'Jun 19' },
-        { season: 'summer', multiplier: 1.4, startDate: 'Jun 20', endDate: 'Sep 21' },
-        { season: 'fall', multiplier: 1.15, startDate: 'Sep 22', endDate: 'Dec 20' },
-        { season: 'winter', multiplier: 0.85, startDate: 'Dec 21', endDate: 'Mar 19' },
-      ],
-      peakMultiplier: 1.25,
-      lowDemandDiscount: 20,
-    },
-    {
-      id: 'price-003',
-      roomType: 'suite',
-      basePrice: 300,
-      currentPrice: 300,
-      seasonalRates: [
-        { season: 'spring', multiplier: 1.05, startDate: 'Mar 20', endDate: 'Jun 19' },
-        { season: 'summer', multiplier: 1.5, startDate: 'Jun 20', endDate: 'Sep 21' },
-        { season: 'fall', multiplier: 1.2, startDate: 'Sep 22', endDate: 'Dec 20' },
-        { season: 'winter', multiplier: 0.9, startDate: 'Dec 21', endDate: 'Mar 19' },
-      ],
-      peakMultiplier: 1.3,
-      lowDemandDiscount: 25,
-    },
-    {
-      id: 'price-004',
-      roomType: 'penthouse',
-      basePrice: 500,
-      currentPrice: 500,
-      seasonalRates: [
-        { season: 'spring', multiplier: 1.1, startDate: 'Mar 20', endDate: 'Jun 19' },
-        { season: 'summer', multiplier: 1.6, startDate: 'Jun 20', endDate: 'Sep 21' },
-        { season: 'fall', multiplier: 1.25, startDate: 'Sep 22', endDate: 'Dec 20' },
-        { season: 'winter', multiplier: 0.95, startDate: 'Dec 21', endDate: 'Mar 19' },
-      ],
-      peakMultiplier: 1.35,
-      lowDemandDiscount: 30,
-    },
-  ]);
-
-  const [specialOffers, setSpecialOffers] = useState<SpecialOffer[]>([
-    {
-      id: 'offer-001',
-      title: 'Early Bird Special',
-      description: 'Book 30 days in advance and save 15%',
-      discountType: 'percentage',
-      discountValue: 15,
-      applicableRoomTypes: ['standard', 'deluxe'],
-      startDate: '2025-01-01',
-      endDate: '2025-12-31',
-      active: true,
-    },
-    {
-      id: 'offer-002',
-      title: 'Weekend Getaway',
-      description: 'Special weekend rates - $50 off per night',
-      discountType: 'fixed',
-      discountValue: 50,
-      applicableRoomTypes: ['suite', 'penthouse'],
-      startDate: '2025-01-01',
-      endDate: '2025-03-31',
-      active: true,
-    },
-    {
-      id: 'offer-003',
-      title: 'Winter Warmup Sale',
-      description: 'Stay cozy with 25% off all rooms',
-      discountType: 'percentage',
-      discountValue: 25,
-      applicableRoomTypes: ['standard', 'deluxe', 'suite', 'penthouse'],
-      startDate: '2025-01-15',
-      endDate: '2025-02-28',
-      active: false,
-    },
-  ]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [roomPricing, setRoomPricing] = useState<RoomPricing[]>([]);
+  const [specialOffers, setSpecialOffers] = useState<SpecialOffer[]>([]);
 
   const [isEditPricingOpen, setIsEditPricingOpen] = useState(false);
   const [isEditSeasonOpen, setIsEditSeasonOpen] = useState(false);
@@ -192,6 +105,7 @@ export function PricingManagement() {
     peakMultiplier: 1.0,
     lowDemandDiscount: 0,
   });
+  const mapRoomType = (t: string): RoomType => t as RoomType;
 
   // Form state for seasonal rates
   const [seasonForm, setSeasonForm] = useState({
@@ -211,11 +125,94 @@ export function PricingManagement() {
     endDate: '',
   });
 
+  const [isAddPricingOpen, setIsAddPricingOpen] = useState(false);
+
+  const [addPricingForm, setAddPricingForm] = useState({
+    roomType: 'SINGLE' as RoomType,
+    basePrice: 0,
+    peakMultiplier: 1.2,
+    lowDemandDiscount: 0,
+  });
+
+
+  useEffect(() => {
+    setLoading(true);
+
+    Promise.all([
+      pricingService.getAll(),
+      offerService.getAll()
+    ])
+      .then(([pricingData, offersData]) => {
+        const roomPricing = pricingData.map((p): RoomPricing => ({
+          id: p.id,
+          roomType: 'standard' as RoomType,
+          basePrice: p.basePricePerNight || 0,
+          currentPrice: (p as any).currentPrice ?? p.basePricePerNight ?? 0,
+          seasonalRates:
+            (p as any).seasonalRates ??
+            ((p as any).seasonalRate != null
+              ? [{ season: 'summer', multiplier: (p as any).seasonalRate, startDate: '', endDate: '' }]
+              : []),
+          peakMultiplier: (p as any).peakMultiplier ?? 1.2,
+          lowDemandDiscount: (p as any).lowDemandDiscount ?? 0.1,
+        }));
+
+
+        const mappedOffers: SpecialOffer[] = offersData.map(o => ({
+          id: o.id,
+          title: o.title,
+          description: o.description ?? '',
+          discountType: o.discountType,
+          discountValue: Number(o.discountValue),
+          applicableRoomTypes: o.applicableRoomTypes,
+          startDate: o.startDate,
+          endDate: o.endDate,
+          active: o.status === 'ACTIVE',
+        }));
+
+        setRoomPricing(roomPricing);
+        console.log("roomPricing:", roomPricing);
+        setSpecialOffers(mappedOffers);
+        setError("");
+      })
+
+      // .catch(() => {
+      //   setError("Failed to load data. Please try again later.");
+      // })
+      .catch((e) => {
+        console.log("load error:", e);
+        setError("Failed to load data. Please try again later.");
+      })
+
+      .finally(() => {
+        setLoading(false);
+      });
+  }, []);
+
+
+  if (loading) {
+    return (
+      <div className="w-full h-screen flex items-center justify-center">
+        <p className="text-lg"> Loading ... </p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="w-full h-screen flex items-center justify-center">
+        <div className="text-red-600 text-lg">{error}</div>
+      </div>
+    );
+  }
+
+
+
   const roomTypeLabels: Record<RoomType, string> = {
-    standard: 'Standard Room',
-    deluxe: 'Deluxe Room',
-    suite: 'Suite',
-    penthouse: 'Penthouse',
+    SINGLE: 'Single Room',
+    DOUBLE: 'Double Room',
+    SUITE: 'Suite',
+    DELUXE: 'Deluxe Room',
   };
 
   const seasonIcons: Record<Season, any> = {
@@ -248,12 +245,12 @@ export function PricingManagement() {
     const updatedPricing = roomPricing.map(p =>
       p.id === selectedPricing.id
         ? {
-            ...p,
-            basePrice: basePriceForm.basePrice,
-            currentPrice: basePriceForm.basePrice,
-            peakMultiplier: basePriceForm.peakMultiplier,
-            lowDemandDiscount: basePriceForm.lowDemandDiscount,
-          }
+          ...p,
+          basePrice: basePriceForm.basePrice,
+          currentPrice: basePriceForm.basePrice,
+          peakMultiplier: basePriceForm.peakMultiplier,
+          lowDemandDiscount: basePriceForm.lowDemandDiscount,
+        }
         : p
     );
 
@@ -273,6 +270,7 @@ export function PricingManagement() {
     setIsEditSeasonOpen(true);
   };
 
+
   const handleUpdateSeasonalRate = () => {
     if (!selectedSeason) return;
 
@@ -283,11 +281,11 @@ export function PricingManagement() {
           seasonalRates: p.seasonalRates.map(s =>
             s.season === selectedSeason.season.season
               ? {
-                  ...s,
-                  multiplier: seasonForm.multiplier,
-                  startDate: seasonForm.startDate,
-                  endDate: seasonForm.endDate,
-                }
+                ...s,
+                multiplier: seasonForm.multiplier,
+                startDate: seasonForm.startDate,
+                endDate: seasonForm.endDate,
+              }
               : s
           ),
         };
@@ -301,77 +299,79 @@ export function PricingManagement() {
     setSelectedSeason(null);
   };
 
-  const handleAddOffer = () => {
-    if (!offerForm.title || !offerForm.startDate || !offerForm.endDate || offerForm.applicableRoomTypes.length === 0) {
-      toast.error('Please fill in all required fields');
-      return;
-    }
+  // const handleAddOffer = () => {
+  //   if (!offerForm.title || !offerForm.startDate || !offerForm.endDate || offerForm.applicableRoomTypes.length === 0) {
+  //     toast.error('Please fill in all required fields');
+  //     return;
+  //   }
 
-    const newOffer: SpecialOffer = {
-      id: `offer-${String(specialOffers.length + 1).padStart(3, '0')}`,
-      title: offerForm.title,
-      description: offerForm.description,
-      discountType: offerForm.discountType,
-      discountValue: offerForm.discountValue,
-      applicableRoomTypes: offerForm.applicableRoomTypes,
-      startDate: offerForm.startDate,
-      endDate: offerForm.endDate,
-      active: true,
-    };
+  //   const newOffer: SpecialOffer = {
+  //     id: `offer-${String(specialOffers.length + 1).padStart(3, '0')}`,
+  //     title: offerForm.title,
+  //     description: offerForm.description,
+  //     discountType: offerForm.discountType,
+  //     discountValue: offerForm.discountValue,
+  //     applicableRoomTypes: offerForm.applicableRoomTypes,
+  //     startDate: offerForm.startDate,
+  //     endDate: offerForm.endDate,
+  //     active: true,
+  //   };
 
-    setSpecialOffers([...specialOffers, newOffer]);
-    toast.success('Special offer created successfully');
-    resetOfferForm();
-    setIsAddOfferOpen(false);
-  };
 
-  const openEditOffer = (offer: SpecialOffer) => {
-    setOfferToEdit(offer);
-    setOfferForm({
-      title: offer.title,
-      description: offer.description,
-      discountType: offer.discountType,
-      discountValue: offer.discountValue,
-      applicableRoomTypes: offer.applicableRoomTypes,
-      startDate: offer.startDate,
-      endDate: offer.endDate,
-    });
-    setIsEditOfferOpen(true);
-  };
+  //   setSpecialOffers([...specialOffers, newOffer]);
 
-  const handleUpdateOffer = () => {
-    if (!offerToEdit || !offerForm.title || !offerForm.startDate || !offerForm.endDate || offerForm.applicableRoomTypes.length === 0) {
-      toast.error('Please fill in all required fields');
-      return;
-    }
+  //   toast.success('Special offer created successfully');
+  //   resetOfferForm();
+  //   setIsAddOfferOpen(false);
+  // };
 
-    const updatedOffers = specialOffers.map(offer =>
-      offer.id === offerToEdit.id
-        ? {
-            ...offer,
-            title: offerForm.title,
-            description: offerForm.description,
-            discountType: offerForm.discountType,
-            discountValue: offerForm.discountValue,
-            applicableRoomTypes: offerForm.applicableRoomTypes,
-            startDate: offerForm.startDate,
-            endDate: offerForm.endDate,
-          }
-        : offer
-    );
+  // const openEditOffer = (offer: SpecialOffer) => {
+  //   setOfferToEdit(offer);
+  //   setOfferForm({
+  //     title: offer.title,
+  //     description: offer.description,
+  //     discountType: offer.discountType,
+  //     discountValue: offer.discountValue,
+  //     applicableRoomTypes: offer.applicableRoomTypes,
+  //     startDate: offer.startDate,
+  //     endDate: offer.endDate,
+  //   });
+  //   setIsEditOfferOpen(true);
+  // };
 
-    setSpecialOffers(updatedOffers);
-    toast.success('Special offer updated successfully');
-    resetOfferForm();
-    setOfferToEdit(null);
-    setIsEditOfferOpen(false);
-  };
+  // const handleUpdateOffer = () => {
+  //   if (!offerToEdit || !offerForm.title || !offerForm.startDate || !offerForm.endDate || offerForm.applicableRoomTypes.length === 0) {
+  //     toast.error('Please fill in all required fields');
+  //     return;
+  //   }
 
-  const handleDeleteOffer = (offer: SpecialOffer) => {
-    setSpecialOffers(specialOffers.filter(o => o.id !== offer.id));
-    toast.success('Special offer deleted successfully');
-    setOfferToDelete(null);
-  };
+  //   const updatedOffers = specialOffers.map(offer =>
+  //     offer.id === offerToEdit.id
+  //       ? {
+  //         ...offer,
+  //         title: offerForm.title,
+  //         description: offerForm.description,
+  //         discountType: offerForm.discountType,
+  //         discountValue: offerForm.discountValue,
+  //         applicableRoomTypes: offerForm.applicableRoomTypes,
+  //         startDate: offerForm.startDate,
+  //         endDate: offerForm.endDate,
+  //       }
+  //       : offer
+  //   );
+
+  //   setSpecialOffers(updatedOffers);
+  //   toast.success('Special offer updated successfully');
+  //   resetOfferForm();
+  //   setOfferToEdit(null);
+  //   setIsEditOfferOpen(false);
+  // };
+
+  // const handleDeleteOffer = (offer: SpecialOffer) => {
+  //   setSpecialOffers(specialOffers.filter(o => o.id !== offer.id));
+  //   toast.success('Special offer deleted successfully');
+  //   setOfferToDelete(null);
+  // };
 
   const toggleOfferStatus = (offerId: string) => {
     const updatedOffers = specialOffers.map(offer =>
@@ -382,17 +382,17 @@ export function PricingManagement() {
     toast.success(`Offer ${offer?.active ? 'deactivated' : 'activated'} successfully`);
   };
 
-  const resetOfferForm = () => {
-    setOfferForm({
-      title: '',
-      description: '',
-      discountType: 'percentage',
-      discountValue: 0,
-      applicableRoomTypes: [],
-      startDate: '',
-      endDate: '',
-    });
-  };
+  // const resetOfferForm = () => {
+  //   setOfferForm({
+  //     title: '',
+  //     description: '',
+  //     discountType: 'PERCENTAGE',
+  //     discountValue: 0,
+  //     applicableRoomTypes: [],
+  //     startDate: '',
+  //     endDate: '',
+  //   });
+  // };
 
   const toggleRoomType = (roomType: RoomType) => {
     if (offerForm.applicableRoomTypes.includes(roomType)) {
@@ -408,7 +408,11 @@ export function PricingManagement() {
     }
   };
 
-  const avgBasePrice = Math.round(roomPricing.reduce((sum, p) => sum + p.basePrice, 0) / roomPricing.length);
+  // const avgBasePrice = Math.round(roomPricing.reduce((sum, p) => sum + p.basePrice, 0) / roomPricing.length);
+  const avgBasePrice = roomPricing.length
+    ? Math.round(roomPricing.reduce((s, p) => s + p.basePrice, 0) / roomPricing.length)
+    : 0;
+
   const activeOffers = specialOffers.filter(o => o.active).length;
   const avgSeasonalIncrease = Math.round(
     roomPricing.reduce((sum, p) => {
@@ -416,6 +420,37 @@ export function PricingManagement() {
       return sum + (summerRate ? (summerRate.multiplier - 1) * 100 : 0);
     }, 0) / roomPricing.length
   );
+
+  const handleCreatePricing = async () => {
+    try {
+      // ✅ payload حسب الباك-إند (عدّل الأسماء إذا DTO مختلف)
+      await pricingService.create({
+        roomType: addPricingForm.roomType,
+        basePricePerNight: addPricingForm.basePrice,
+        peakMultiplier: addPricingForm.peakMultiplier,
+        lowDemandDiscountPercent: addPricingForm.lowDemandDiscount,
+      } as any);
+
+      // ✅ Refresh (getAll) بعد الإضافة
+      const data = await pricingService.getAll();
+      const roomPricing = data.map((p): RoomPricing => ({
+        id: p.id,
+        roomType: (p as any).roomType as RoomType,
+        basePrice: p.basePricePerNight || 0,
+        currentPrice: (p as any).currentPrice ?? p.basePricePerNight ?? 0,
+        seasonalRates: (p as any).seasonalRates ?? [],
+        peakMultiplier: (p as any).peakMultiplier ?? 1.2,
+        lowDemandDiscount: (p as any).lowDemandDiscount ?? 0,
+      }));
+
+      setRoomPricing(roomPricing);
+      toast.success("Pricing created");
+      setIsAddPricingOpen(false);
+    } catch (e) {
+      toast.error("Failed to create pricing");
+    }
+  };
+
 
   return (
     <div className="space-y-8">
@@ -434,7 +469,7 @@ export function PricingManagement() {
               <p className="text-neutral-900">${avgBasePrice}/night</p>
             </div>
             <div className="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center">
-              <DollarSign className="w-6 h-6 text-blue-600" />
+              <PoundSterling className="w-6 h-6 text-blue-600" />
             </div>
           </div>
         </Card>
@@ -478,93 +513,178 @@ export function PricingManagement() {
 
       {/* Room Pricing Tables */}
       <div>
-        <h2 className="text-neutral-900 mb-4">Room Type Pricing</h2>
-        <div className="space-y-4">
-          {roomPricing.map((pricing) => (
-            <Card key={pricing.id} className="p-6">
-              <div className="flex items-start justify-between mb-6">
-                <div>
-                  <h3 className="text-neutral-900 mb-2">{roomTypeLabels[pricing.roomType]}</h3>
-                  <div className="flex items-center gap-4">
-                    <div>
-                      <p className="text-sm text-neutral-600">Base Price</p>
-                      <p className="text-neutral-900">${pricing.basePrice}/night</p>
-                    </div>
-                    <div className="w-px h-8 bg-neutral-200" />
-                    <div>
-                      <p className="text-sm text-neutral-600">Peak Multiplier</p>
-                      <p className="text-neutral-900">{pricing.peakMultiplier}x</p>
-                    </div>
-                    <div className="w-px h-8 bg-neutral-200" />
-                    <div>
-                      <p className="text-sm text-neutral-600">Low Demand Discount</p>
-                      <p className="text-neutral-900">{pricing.lowDemandDiscount}%</p>
-                    </div>
-                  </div>
-                </div>
-                <Button variant="outline" onClick={() => openEditPricing(pricing)}>
-                  <Edit className="w-4 h-4 mr-2" />
-                  Edit Base Pricing
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-neutral-900">Room Type Pricing</h2>
+
+          <Dialog open={isAddPricingOpen} onOpenChange={setIsAddPricingOpen}>
+            <DialogTrigger asChild>
+              <div className="flex ml-6">
+
+                <Button>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Create Pricing
                 </Button>
               </div>
+            </DialogTrigger>
 
-              {/* Seasonal Rates Table */}
-              <div className="border border-neutral-200 rounded-lg overflow-hidden">
-                <table className="w-full">
-                  <thead className="bg-neutral-50">
-                    <tr>
-                      <th className="text-left p-4 text-neutral-900">Season</th>
-                      <th className="text-left p-4 text-neutral-900">Date Range</th>
-                      <th className="text-left p-4 text-neutral-900">Multiplier</th>
-                      <th className="text-left p-4 text-neutral-900">Price</th>
-                      <th className="text-right p-4 text-neutral-900">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pricing.seasonalRates.map((season) => {
-                      const SeasonIcon = seasonIcons[season.season];
-                      const calculatedPrice = Math.round(pricing.basePrice * season.multiplier);
-                      return (
-                        <tr key={season.season} className="border-t border-neutral-200">
-                          <td className="p-4">
-                            <div className="flex items-center gap-2">
-                              <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${seasonColors[season.season]}`}>
-                                <SeasonIcon className="w-4 h-4" />
-                              </div>
-                              <span className="text-neutral-900 capitalize">{season.season}</span>
-                            </div>
-                          </td>
-                          <td className="p-4 text-neutral-600">
-                            {season.startDate} - {season.endDate}
-                          </td>
-                          <td className="p-4">
-                            <Badge variant="outline" className={season.multiplier > 1 ? 'border-green-300 text-green-700' : season.multiplier < 1 ? 'border-red-300 text-red-700' : ''}>
-                              {season.multiplier > 1 ? '+' : ''}{((season.multiplier - 1) * 100).toFixed(0)}%
-                            </Badge>
-                          </td>
-                          <td className="p-4 text-neutral-900">${calculatedPrice}/night</td>
-                          <td className="p-4 text-right">
-                            <Button 
-                              size="sm" 
-                              variant="ghost"
-                              onClick={() => openEditSeason(pricing, season)}
-                            >
-                              <Edit className="w-4 h-4" />
-                            </Button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+            <DialogContent className="sm:max-w-[500px]">
+              <DialogHeader>
+                <DialogTitle>Create Room Pricing</DialogTitle>
+                <DialogDescription>Add base pricing for a room type.</DialogDescription>
+              </DialogHeader>
+
+              <div className="space-y-4 py-4">
+                <div className="space-y-2">
+                  <Label>Room Type</Label>
+                  <Select
+                    value={addPricingForm.roomType}
+                    onValueChange={(v) => setAddPricingForm({ ...addPricingForm, roomType: v as RoomType })}
+                  >
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="SINGLE">SINGLE</SelectItem>
+                      <SelectItem value="DOUBLE">DOUBLE</SelectItem>
+                      <SelectItem value="SUITE">SUITE</SelectItem>
+                      <SelectItem value="DELUXE">DELUXE</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Base Price</Label>
+                  <Input
+                    type="number"
+                    value={addPricingForm.basePrice}
+                    onChange={(e) => setAddPricingForm({ ...addPricingForm, basePrice: Number(e.target.value) || 0 })}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Peak Multiplier</Label>
+                  <Input
+                    type="number"
+                    step="0.1"
+                    value={addPricingForm.peakMultiplier}
+                    onChange={(e) => setAddPricingForm({ ...addPricingForm, peakMultiplier: Number(e.target.value) || 1 })}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Low Demand Discount (%)</Label>
+                  <Input
+                    type="number"
+                    value={addPricingForm.lowDemandDiscount}
+                    onChange={(e) => setAddPricingForm({ ...addPricingForm, lowDemandDiscount: Number(e.target.value) || 0 })}
+                  />
+                </div>
               </div>
+
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setIsAddPricingOpen(false)}>Cancel</Button>
+                <Button onClick={handleCreatePricing}>Save</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </div>
+
+
+
+
+        <div className="space-y-4">
+
+          {roomPricing.length === 0 ? (
+            <Card className="p-12 text-center">
+              <PoundSterling className="w-12 h-12 text-neutral-400 mx-auto mb-3" />
+              <p className="text-neutral-600">No room pricing found</p>
             </Card>
-          ))}
+          ) : (
+            roomPricing.map(
+              (pricing) => (
+                <Card key={pricing.id} className="p-6">
+                  <div className="flex items-start justify-between mb-6">
+                    <div>
+                      <h3 className="text-neutral-900 mb-2">{roomTypeLabels[pricing.roomType]}</h3>
+                      <div className="flex items-center gap-4">
+                        <div>
+                          <p className="text-sm text-neutral-600">Base Price</p>
+                          <p className="text-neutral-900">${pricing.basePrice}/night</p>
+                        </div>
+                        <div className="w-px h-8 bg-neutral-200" />
+                        <div>
+                          <p className="text-sm text-neutral-600">Peak Multiplier</p>
+                          <p className="text-neutral-900">{pricing.peakMultiplier}x</p>
+                        </div>
+                        <div className="w-px h-8 bg-neutral-200" />
+                        <div>
+                          <p className="text-sm text-neutral-600">Low Demand Discount</p>
+                          <p className="text-neutral-900">{pricing.lowDemandDiscount}%</p>
+                        </div>
+                      </div>
+                    </div>
+                    <Button variant="outline" onClick={() => openEditPricing(pricing)}>
+                      <Edit className="w-4 h-4 mr-2" />
+                      Edit Base Pricing
+                    </Button>
+                  </div>
+
+                  {/* Seasonal Rates Table */}
+                  <div className="border border-neutral-200 rounded-lg overflow-hidden">
+                    <table className="w-full">
+                      <thead className="bg-neutral-50">
+                        <tr>
+                          <th className="text-left p-4 text-neutral-900">Season</th>
+                          <th className="text-left p-4 text-neutral-900">Date Range</th>
+                          <th className="text-left p-4 text-neutral-900">Multiplier</th>
+                          <th className="text-left p-4 text-neutral-900">Price</th>
+                          <th className="text-right p-4 text-neutral-900">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {pricing.seasonalRates.map((season) => {
+                          const SeasonIcon = seasonIcons[season.season];
+                          const calculatedPrice = Math.round(pricing.basePrice * season.multiplier);
+                          return (
+                            <tr key={season.season} className="border-t border-neutral-200">
+                              <td className="p-4">
+                                <div className="flex items-center gap-2">
+                                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${seasonColors[season.season]}`}>
+                                    <SeasonIcon className="w-4 h-4" />
+                                  </div>
+                                  <span className="text-neutral-900 capitalize">{season.season}</span>
+                                </div>
+                              </td>
+                              <td className="p-4 text-neutral-600">
+                                {season.startDate} - {season.endDate}
+                              </td>
+                              <td className="p-4">
+                                <Badge variant="outline" className={season.multiplier > 1 ? 'border-green-300 text-green-700' : season.multiplier < 1 ? 'border-red-300 text-red-700' : ''}>
+                                  {season.multiplier > 1 ? '+' : ''}{((season.multiplier - 1) * 100).toFixed(0)}%
+                                </Badge>
+                              </td>
+                              <td className="p-4 text-neutral-900">${calculatedPrice}/night</td>
+                              <td className="p-4 text-right">
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => openEditSeason(pricing, season)}
+                                >
+                                  <Edit className="w-4 h-4" />
+                                </Button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </Card>
+              )))}
+
         </div>
       </div>
 
       {/* Special Offers & Promotions */}
-      <div>
+      {/* <div>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-neutral-900">Special Offers & Promotions</h2>
           <Dialog open={isAddOfferOpen} onOpenChange={setIsAddOfferOpen}>
@@ -584,17 +704,17 @@ export function PricingManagement() {
               <div className="space-y-4 py-4">
                 <div className="space-y-2">
                   <Label htmlFor="offer-title">Offer Title *</Label>
-                  <Input 
-                    id="offer-title" 
-                    placeholder="e.g. Early Bird Special" 
+                  <Input
+                    id="offer-title"
+                    placeholder="e.g. Early Bird Special"
                     value={offerForm.title}
                     onChange={(e) => setOfferForm({ ...offerForm, title: e.target.value })}
                   />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="offer-description">Description</Label>
-                  <Textarea 
-                    id="offer-description" 
+                  <Textarea
+                    id="offer-description"
                     placeholder="Brief description of the offer"
                     value={offerForm.description}
                     onChange={(e) => setOfferForm({ ...offerForm, description: e.target.value })}
@@ -616,10 +736,10 @@ export function PricingManagement() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="discount-value">Discount Value</Label>
-                    <Input 
-                      id="discount-value" 
+                    <Input
+                      id="discount-value"
                       type="number"
-                      placeholder={offerForm.discountType === 'percentage' ? '15' : '50'}
+                      placeholder={offerForm.discountType === 'PERCENTAGE' ? '15' : '50'}
                       value={offerForm.discountValue || ''}
                       onChange={(e) => setOfferForm({ ...offerForm, discountValue: parseFloat(e.target.value) || 0 })}
                     />
@@ -645,8 +765,8 @@ export function PricingManagement() {
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="start-date">Start Date *</Label>
-                    <Input 
-                      id="start-date" 
+                    <Input
+                      id="start-date"
                       type="date"
                       value={offerForm.startDate}
                       onChange={(e) => setOfferForm({ ...offerForm, startDate: e.target.value })}
@@ -654,8 +774,8 @@ export function PricingManagement() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="end-date">End Date *</Label>
-                    <Input 
-                      id="end-date" 
+                    <Input
+                      id="end-date"
                       type="date"
                       value={offerForm.endDate}
                       onChange={(e) => setOfferForm({ ...offerForm, endDate: e.target.value })}
@@ -689,15 +809,15 @@ export function PricingManagement() {
                   <p className="text-neutral-600 text-sm mb-3">{offer.description}</p>
                   <div className="flex items-center gap-4 text-sm">
                     <div className="flex items-center gap-1">
-                      {offer.discountType === 'percentage' ? (
+                      {offer.discountType === 'PERCENTAGE' ? (
                         <>
                           <Percent className="w-4 h-4 text-green-600" />
                           <span className="text-green-600">{offer.discountValue}% Off</span>
                         </>
                       ) : (
                         <>
-                          <DollarSign className="w-4 h-4 text-green-600" />
-                          <span className="text-green-600">${offer.discountValue} Off</span>
+                          <PoundSterling className="w-4 h-4 text-green-600" />
+                          <span className="text-green-600">£{offer.discountValue} Off</span>
                         </>
                       )}
                     </div>
@@ -750,7 +870,7 @@ export function PricingManagement() {
             <p className="text-neutral-600">No special offers created yet</p>
           </Card>
         )}
-      </div>
+      </div> */}
 
       {/* Edit Base Pricing Dialog */}
       <Dialog open={isEditPricingOpen} onOpenChange={setIsEditPricingOpen}>
@@ -764,8 +884,8 @@ export function PricingManagement() {
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label htmlFor="base-price">Base Price ($/night)</Label>
-              <Input 
-                id="base-price" 
+              <Input
+                id="base-price"
                 type="number"
                 value={basePriceForm.basePrice}
                 onChange={(e) => setBasePriceForm({ ...basePriceForm, basePrice: parseFloat(e.target.value) || 0 })}
@@ -773,8 +893,8 @@ export function PricingManagement() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="peak-multiplier">Peak Time Multiplier</Label>
-              <Input 
-                id="peak-multiplier" 
+              <Input
+                id="peak-multiplier"
                 type="number"
                 step="0.1"
                 value={basePriceForm.peakMultiplier}
@@ -784,8 +904,8 @@ export function PricingManagement() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="low-demand">Low Demand Discount (%)</Label>
-              <Input 
-                id="low-demand" 
+              <Input
+                id="low-demand"
                 type="number"
                 value={basePriceForm.lowDemandDiscount}
                 onChange={(e) => setBasePriceForm({ ...basePriceForm, lowDemandDiscount: parseFloat(e.target.value) || 0 })}
@@ -816,8 +936,8 @@ export function PricingManagement() {
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label htmlFor="season-multiplier">Price Multiplier</Label>
-              <Input 
-                id="season-multiplier" 
+              <Input
+                id="season-multiplier"
                 type="number"
                 step="0.1"
                 value={seasonForm.multiplier}
@@ -830,16 +950,16 @@ export function PricingManagement() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="season-start">Start Date</Label>
-                <Input 
-                  id="season-start" 
+                <Input
+                  id="season-start"
                   value={seasonForm.startDate}
                   onChange={(e) => setSeasonForm({ ...seasonForm, startDate: e.target.value })}
                 />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="season-end">End Date</Label>
-                <Input 
-                  id="season-end" 
+                <Input
+                  id="season-end"
                   value={seasonForm.endDate}
                   onChange={(e) => setSeasonForm({ ...seasonForm, endDate: e.target.value })}
                 />
@@ -858,7 +978,7 @@ export function PricingManagement() {
       </Dialog>
 
       {/* Edit Offer Dialog */}
-      <Dialog open={isEditOfferOpen} onOpenChange={setIsEditOfferOpen}>
+      {/* <Dialog open={isEditOfferOpen} onOpenChange={setIsEditOfferOpen}>
         <DialogContent className="sm:max-w-[550px]">
           <DialogHeader>
             <DialogTitle>Edit Special Offer</DialogTitle>
@@ -869,17 +989,17 @@ export function PricingManagement() {
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label htmlFor="edit-offer-title">Offer Title *</Label>
-              <Input 
-                id="edit-offer-title" 
-                placeholder="e.g. Early Bird Special" 
+              <Input
+                id="edit-offer-title"
+                placeholder="e.g. Early Bird Special"
                 value={offerForm.title}
                 onChange={(e) => setOfferForm({ ...offerForm, title: e.target.value })}
               />
             </div>
             <div className="space-y-2">
               <Label htmlFor="edit-offer-description">Description</Label>
-              <Textarea 
-                id="edit-offer-description" 
+              <Textarea
+                id="edit-offer-description"
                 placeholder="Brief description of the offer"
                 value={offerForm.description}
                 onChange={(e) => setOfferForm({ ...offerForm, description: e.target.value })}
@@ -901,10 +1021,10 @@ export function PricingManagement() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="edit-discount-value">Discount Value</Label>
-                <Input 
-                  id="edit-discount-value" 
+                <Input
+                  id="edit-discount-value"
                   type="number"
-                  placeholder={offerForm.discountType === 'percentage' ? '15' : '50'}
+                  placeholder={offerForm.discountType === 'PERCENTAGE' ? '15' : '50'}
                   value={offerForm.discountValue || ''}
                   onChange={(e) => setOfferForm({ ...offerForm, discountValue: parseFloat(e.target.value) || 0 })}
                 />
@@ -930,8 +1050,8 @@ export function PricingManagement() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="edit-start-date">Start Date *</Label>
-                <Input 
-                  id="edit-start-date" 
+                <Input
+                  id="edit-start-date"
                   type="date"
                   value={offerForm.startDate}
                   onChange={(e) => setOfferForm({ ...offerForm, startDate: e.target.value })}
@@ -939,8 +1059,8 @@ export function PricingManagement() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="edit-end-date">End Date *</Label>
-                <Input 
-                  id="edit-end-date" 
+                <Input
+                  id="edit-end-date"
                   type="date"
                   value={offerForm.endDate}
                   onChange={(e) => setOfferForm({ ...offerForm, endDate: e.target.value })}
@@ -957,10 +1077,10 @@ export function PricingManagement() {
             </Button>
           </DialogFooter>
         </DialogContent>
-      </Dialog>
+      </Dialog> */}
 
       {/* Delete Offer Dialog */}
-      <AlertDialog open={offerToDelete !== null} onOpenChange={(open) => !open && setOfferToDelete(null)}>
+      {/* <AlertDialog open={offerToDelete !== null} onOpenChange={(open) => !open && setOfferToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
@@ -977,7 +1097,7 @@ export function PricingManagement() {
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
-      </AlertDialog>
+      </AlertDialog> */}
     </div>
   );
 }

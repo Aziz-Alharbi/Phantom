@@ -3,12 +3,15 @@ package com.example.nuzul.Controller;
 import com.example.nuzul.Api.ApiResponse;
 import com.example.nuzul.DTOin.BookingDTO;
 import com.example.nuzul.DTOin.RoomDTO;
+import com.example.nuzul.Model.Room;
 import com.example.nuzul.Service.RoomService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/api/v1/room")
@@ -46,5 +49,40 @@ public class RoomController {
         roomService.deleteRoom(id);
         return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse("Room has been deleted successfully !"));
     }
+
+
+    @GetMapping("/get/available")
+    public ResponseEntity<?> getAvailableNum() {
+        return ResponseEntity.status(HttpStatus.OK).body(roomService.getAvailableNum());
+    }
+
+    @GetMapping("/get/occupied")
+    public ResponseEntity<?> getOccupiedNum() {
+        return ResponseEntity.status(HttpStatus.OK).body(roomService.getOccupiedNum());
+    }
+
+    @GetMapping("/get/maintenance")
+    public ResponseEntity<?> getMaintenanceNum() {
+        return ResponseEntity.status(HttpStatus.OK).body(roomService.getMaintenanceNum());
+    }
+
+    @GetMapping("/get/reserved")
+    public ResponseEntity<?> getReservedNum() {
+        return ResponseEntity.status(HttpStatus.OK).body(roomService.getReservedNum());
+    }
+
+    @GetMapping("/get/total")
+    public ResponseEntity<?> getTotalNum() {
+        return ResponseEntity.status(HttpStatus.OK).body(roomService.getTotalNum());
+    }
+
+    //public double getOccupancyPercent(LocalDate startDate, LocalDate endDate)
+
+
+    @GetMapping("/get/occupancy-percent")
+    public ResponseEntity<?> getOccupancyPercent(@RequestParam LocalDate startDate,@RequestParam LocalDate endDate) {
+        return ResponseEntity.status(HttpStatus.OK).body(roomService.getOccupancyPercent(startDate, endDate));
+    }
+
 
 }

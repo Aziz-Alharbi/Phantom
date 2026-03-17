@@ -8,7 +8,7 @@ import { useNavigate } from "react-router-dom";
 import {
   Bed,
   Calendar,
-  DollarSign,
+  PoundSterling,
   Users,
   TrendingUp,
   Settings,
@@ -48,7 +48,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
       iconColor: 'text-[#2E8B57]'
     },
     {
-      icon: DollarSign,
+      icon: PoundSterling,
       title: 'Pricing Control',
       description: 'Dynamic pricing management with seasonal rates, special offers, and revenue optimization.',
       color: 'bg-[#F4A261]/10',
@@ -141,18 +141,16 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
           <div className="flex items-center justify-between py-4">
             <div className="flex items-center gap-2">
               <Bed className="w-8 h-8 text-[#0F2A44]" />
-              <span className="text-[#0F2A44] font-semibold text-2xl">Nuzul</span>
+              <span className="text-[#0F2A44] font-semibold text-2xl">Maskan</span>
             </div>
             <div className="flex items-center gap-4">
-              <Button
+              {/* <Button
                 variant="ghost"
                 className="text-[#0F2A44]"
-                // onClick={onPricing}
-                // navigate to="/pricing"
                 onClick={() => navigate("/pricing")}
               >
                 Pricing
-              </Button>
+              </Button> */}
 
               <Button
                 variant="ghost"
@@ -186,7 +184,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
                 Manage Your Hotel Operations From One Place
               </h1>
               <p className="text-xl text-white/90 mb-8 leading-relaxed">
-                Nuzul is a comprehensive hotel management platform that streamlines your daily operations, 
+                Maskan is a comprehensive hotel management platform that streamlines your daily operations, 
                 from bookings and room management to staff coordination and financial reporting.
               </p>
               <div className="flex flex-wrap gap-4">
@@ -212,11 +210,11 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
                 </Button> */}
               </div>
               <div className="mt-8 flex items-center gap-6 text-white/80">
-                <div className="flex items-center gap-2">
+                {/* <div className="flex items-center gap-2">
                   <CheckCircle className="w-5 h-5 text-[#2E8B57]" />
-                  {/* <span>No credit card required</span> */}
+                  {/* <span>No credit card required</span> 
                   <span>14-day free trial</span>
-                </div>
+                </div> */}
                 <div className="flex items-center gap-2">
                   {/* <CheckCircle className="w-5 h-5 text-[#2E8B57]" />
                   <span>14-day free trial</span> */}
@@ -229,7 +227,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
                 <ImageWithFallback
                  // src="https://images.unsplash.com/photo-1748439435495-722cc1728b7e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxidXNpbmVzcyUyMGRhc2hib2FyZCUyMGNvbXB1dGVyfGVufDF8fHx8MTc2NzcwMjU4N3ww&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral"
                   src={hotelImage} 
-                  alt="Nuzul Dashboard Preview"
+                  alt="Maskan Dashboard Preview"
                   className="rounded-2xl shadow-2xl border-4 border-white/20"
                 />
               </div>
@@ -245,13 +243,13 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
         <div className="container-grid">
           <div className="text-center mb-16">
             <Badge className="bg-[#0F2A44]/10 text-[#0F2A44] hover:bg-[#0F2A44]/10 mb-4">
-              What Nuzul Does
+              What Maskan Does
             </Badge>
             <h2 className="text-4xl text-neutral-900 mb-6">
               Everything You Need to Run Your Hotel
             </h2>
             <p className="text-xl text-neutral-600 max-w-3xl mx-auto">
-              Nuzul centralizes all your hotel operations into one powerful platform, 
+              Maskan centralizes all your hotel operations into one powerful platform, 
               giving you complete visibility and control over every aspect of your business.
             </p>
           </div>
@@ -301,7 +299,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
               Transform How You Manage Your Hotel
             </h2>
             <p className="text-xl text-neutral-600 max-w-3xl mx-auto">
-              Nuzul doesn't just digitize your operations—it revolutionizes them with 
+              Maskan doesn't just digitize your operations—it revolutionizes them with 
               intelligent automation and real-time insights.
             </p>
           </div>
@@ -339,7 +337,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
             </h2>
             <p className="text-xl text-neutral-600 max-w-3xl mx-auto">
               Whether you're running a boutique hotel or managing a chain, 
-              Nuzul scales with your business needs.
+              Maskan scales with your business needs.
             </p>
           </div>
 
@@ -361,7 +359,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
       </section>
 
       {/* Visual Preview Section */}
-      <section className="py-24 bg-white">
+      {/* <section className="py-24 bg-white">
         <div className="container-grid">
           <div className="text-center mb-16">
             <Badge className="bg-[#0F2A44]/10 text-[#0F2A44] hover:bg-[#0F2A44]/10 mb-4">
@@ -398,8 +396,8 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
                   <CheckCircle className="w-6 h-6 text-[#2E8B57]" />
                 </div>
                 <div>
-                  <h3 className="text-neutral-900 mb-2">Mobile Housekeeping App</h3>
-                  <p className="text-neutral-600">Staff can update room status, report issues, and manage tasks directly from their phones.</p>
+                  <h3 className="text-neutral-900 mb-2">Role-Based Access Control</h3>
+                  <p className="text-neutral-600">Different users are given access based on their assigned roles, improving security and operational control.</p>
                 </div>
               </div>
               <div className="flex gap-4">
@@ -416,14 +414,14 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
                   <CheckCircle className="w-6 h-6 text-[#2E8B57]" />
                 </div>
                 <div>
-                  <h3 className="text-neutral-900 mb-2">Visual Floor Plans</h3>
-                  <p className="text-neutral-600">See room availability and status at a glance with interactive floor plan views.</p>
+                  <h3 className="text-neutral-900 mb-2">Integrated Booking and Guest Management</h3>
+                  <p className="text-neutral-600">Manage reservations and guest records in one centralised system to improve accuracy and reduce manual work.</p>
                 </div>
               </div>
             </div>
           </div>
         </div>
-      </section>
+      </section> */}
 
       {/* Stats Section */}
       {/* <section className="py-16 bg-gradient-to-r from-[#0F2A44] to-[#2E8B57]">
@@ -431,7 +429,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
           <div className="grid md:grid-cols-4 gap-8 text-center text-white">
             <div>
               <div className="text-5xl mb-2">500+</div>
-              <div className="text-white/80">Hotels Using Nuzul</div>
+              <div className="text-white/80">Hotels Using Maskan</div>
             </div>
             <div>
               <div className="text-5xl mb-2">25K+</div>
@@ -458,7 +456,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
                 Ready to Transform Your Hotel Operations?
               </h2>
               <p className="text-xl text-neutral-600 mb-8">
-                Register your hotel in Nuzul to streamline operations, 
+                Register your hotel in Maskan to streamline operations, 
                 increase revenue, and deliver exceptional guest experiences.
               </p>
               <div className="flex flex-wrap gap-4 justify-center">
@@ -493,13 +491,13 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
             <div>
               <div className="flex items-center gap-2 mb-4">
                 <Bed className="w-6 h-6" />
-                <span className="font-semibold text-lg">Nuzul</span>
+                <span className="font-semibold text-lg">Maskan</span>
               </div>
               <p className="text-white/70">
                 Complete hotel management platform for modern hospitality businesses.
               </p>
             </div>
-            <div>
+            {/* <div>
               <h4 className="mb-4">Product</h4>
               <ul className="space-y-2 text-white/70">
                 <li><a href="#" className="hover:text-white">Features</a></li>
@@ -522,10 +520,10 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
                 <li><a href="#" className="hover:text-white">Terms</a></li>
                 <li><a href="#" className="hover:text-white">Security</a></li>
               </ul>
-            </div>
+            </div> */}
           </div>
           <div className="border-t border-white/20 mt-8 pt-8 text-center text-white/70">
-            © 2026 Nuzul. All rights reserved.
+            © 2026 Maskan. All rights reserved.
           </div>
         </div>
       </footer>

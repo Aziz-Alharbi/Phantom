@@ -4,6 +4,9 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { useNavigate } from "react-router-dom";
+import authService from '../services/authService';
+import otpService from '../services/otpService';
+import api from "../api/client";
 import { 
   Bed,
   Mail,
@@ -65,17 +68,12 @@ export function Signup({ onComplete, onBackToLogin, onPricing }: SignupProps) {
   const [timezone, setTimezone] = useState('America/New_York');
   const [estimatedRooms, setEstimatedRooms] = useState('');
 
-  const handleRegistrationSubmit = (e: React.FormEvent) => {
+  const handleRegistrationSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     // Validation
-    if (contactMethod === 'email' && !email) {
+    if (!email) {
       toast.error('Please enter your email address');
-      return;
-    }
-    
-    if (contactMethod === 'phone' && !phone) {
-      toast.error('Please enter your phone number');
       return;
     }
     
@@ -89,10 +87,14 @@ export function Signup({ onComplete, onBackToLogin, onPricing }: SignupProps) {
       return;
     }
 
-    // Simulate sending OTP
-    setOtpSent(true);
-    setCurrentStep('otp');
-    toast.success(`Verification code sent to your ${contactMethod}`);
+    try {
+      // Call OTP send endpoint after collecting registration info
+      await otpService.send(email);
+      toast.success('Verification code sent! Please check your email/phone.');
+      setCurrentStep('otp');
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || 'Failed to send verification code');
+    }
   };
 
   const handleOtpChange = (index: number, value: string) => {
@@ -116,38 +118,64 @@ export function Signup({ onComplete, onBackToLogin, onPricing }: SignupProps) {
     }
   };
 
-  const handleOtpSubmit = (e: React.FormEvent) => {
+  const handleOtpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    const otpCode = otp.join('');
-    if (otpCode.length !== 6) {
-      toast.error('Please enter the complete verification code');
+    const code = otp.join('');
+    if (code.length !== 6) {
+      toast.error('Please enter the 6-digit code');
       return;
     }
-    
-    // Simulate OTP verification
-    toast.success('Verification successful!');
-    setCurrentStep('hotel-info');
+    try {
+      await otpService.verify(email, code);
+      // Call register API after successful OTP verification
+      const response = await authService.register({
+        firstName,
+        lastName,
+        email,
+        password,
+        phone,
+      });
+      localStorage.setItem('pendingUser', JSON.stringify({ userId: (response as any).userId, email }));
+      toast.success('Account created successfully! Continue to set up your hotel');
+      setCurrentStep('hotel-info');
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || 'OTP verification or registration failed');
+    }
   };
 
-  const handleResendOtp = () => {
-    setOtp(['', '', '', '', '', '']);
-    toast.success(`Verification code resent to your ${contactMethod}`);
+  const handleResendOtp = async () => {
+    // OTP resend disabled - using direct register endpoint
+    toast.info('Direct registration enabled');
   };
 
-  const handleHotelInfoSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    // Validation
-    if (!hotelName || !city || !country) {
-      toast.error('Please fill in all required fields');
+  const handleHotelInfoSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+
+  try {
+    const userId = localStorage.getItem("userId");
+    if (!userId) {
+      toast.error("No userId found. Please login again.");
       return;
     }
-    
-    // Simulate account creation
-    toast.success('Account created successfully!');
-    setCurrentStep('complete');
-  };
+
+    const payload = {
+      name: hotelName,
+      country,
+      city,
+      timeZone: timezone,
+      currency,
+      totalRooms: estimatedRooms ? Number(estimatedRooms) : 0
+    };
+
+    await api.post(`/hotel/register/${userId}`, payload); // ✅ يستدعي الباك
+
+    setCurrentStep("complete");
+    toast.success("Hotel created successfully.");
+  } catch (err: any) {
+    toast.error(err.response?.data?.message || "Failed to save hotel information");
+  }
+};
+
 
   const handleComplete = () => {
     onComplete();
@@ -185,33 +213,6 @@ export function Signup({ onComplete, onBackToLogin, onPricing }: SignupProps) {
   return (
     <div className="min-h-screen bg-[#F4F6F8]">
 
-      {/* <nav className="border-b border-neutral-200 bg-white/95 backdrop-blur-sm sticky top-0 z-50">
-        <div className="container-grid">
-          <div className="flex items-center justify-between py-4">
-            <button
-                onClick={() => navigate(-1)}
-                className="text-[#0F2A44] hover:underline"
-                >
-                ← Back
-                </button>
-            <div className="flex items-center gap-2">
-              <Bed className="w-8 h-8 text-[#0F2A44]" />
-              <span className="text-[#0F2A44] font-semibold text-2xl">Nuzul</span>
-            </div>
-            <div className="flex items-center gap-4">
-              
-              <Button
-                onClick={onPricing}
-                className="bg-[#0F2A44] hover:bg-[#1a3a5a] text-white"
-              >
-                Home Page
-              </Button>
-            </div>
-          </div>
-        </div>
-      </nav> */}
-
-
       <nav className="border-b border-neutral-200 bg-white/95 backdrop-blur-sm sticky top-0 z-50">
   <div className="container-grid">
     <div className="grid grid-cols-3 items-center py-6">
@@ -230,7 +231,7 @@ export function Signup({ onComplete, onBackToLogin, onPricing }: SignupProps) {
       <div className="justify-self-center flex items-center gap-2">
         <Bed className="w-8 h-8 text-[#0F2A44]" />
         <span className="text-[#0F2A44] font-semibold text-2xl">
-          Nuzul
+          Maskan
         </span>
       </div>
 
@@ -287,7 +288,7 @@ export function Signup({ onComplete, onBackToLogin, onPricing }: SignupProps) {
                   <div className="relative">
                     {/* <PersonStanding className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-neutral-400" /> */}
                     <Input
-                      id="hotel-name"
+                      id="first-name"
                       type="text"
                       placeholder="e.g. John"
                     //  className="pl-10"
@@ -303,7 +304,7 @@ export function Signup({ onComplete, onBackToLogin, onPricing }: SignupProps) {
                   <div className="relative">
                     {/* <PersonStanding className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-neutral-400" /> */}
                     <Input
-                      id="hotel-name"
+                      id="last-name"
                       type="text"
                       placeholder="e.g. Doe"
                     //  className="pl-10"

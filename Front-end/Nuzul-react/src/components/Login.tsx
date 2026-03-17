@@ -2,19 +2,23 @@ import { useState } from 'react';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
-import { Bed, Mail, Lock, AlertCircle, User, ArrowRight } from 'lucide-react';
+import { Bed, Mail, Lock, AlertCircle, User } from 'lucide-react';
 import { useNavigate } from "react-router-dom";
+import authService from '../services/authService';
+import type { UserRole } from '../types/user';
 
-type LoginMode = "owner" | "staff";
+type LoginMode = "OWNER" | "STAFF";
 
 interface LoginProps {
-  onLogin: (userRole: 'owner' | 'receptionist' | 'housekeeping') => void;
+  onLogin: (auth: { role: string; hotelId: number | null }) => void;
+
   onPricing: () => void;
   onSignupClick?: () => void;
 }
 
+
 export function Login({ onLogin, onSignupClick, onPricing }: LoginProps) {
-  const [mode, setMode] = useState<LoginMode>("owner");
+  const [mode, setMode] = useState<LoginMode>("OWNER");
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -22,60 +26,34 @@ export function Login({ onLogin, onSignupClick, onPricing }: LoginProps) {
   const navigate = useNavigate();
   const [employeeId, setEmployeeId] = useState("");
 
-
-  const users = [
-    { email: "owner@hotel.com", password: "owner123", role: "owner" as const, name: "Hotel Owner" },
-    { employeeId: "1001", password: "reception123", role: "receptionist" as const, name: "Receptionist" },
-    { employeeId: "2001", password: "house123", role: "housekeeping" as const, name: "Housekeeping Staff" },
-  ];
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setIsLoading(true);
 
-    setTimeout(() => {
-      const user =
-        mode === "owner"
-          ? users.find((u: any) => u.email === email && u.password === password)
-          : users.find((u: any) => u.employeeId === employeeId && u.password === password);
+    try {
+      const response = await authService.login(email, password);
 
-      if (user) onLogin(user.role);
-      else setError(mode === "owner" ? "Invalid email or password" : "Invalid employee ID or password");
+      const apiRole = response.role; // String مثل: OWNER, MANAGER, RECEPTIONIST
 
+      onLogin({ role: "OWNER", hotelId: response.hotelId });
+
+
+      // If user has no hotel yet, go to hotel creation; otherwise dashboard
+      // if (response.hotelId == null) {
+      //   navigate('/hotel/create');
+      // } else {
+      //   navigate('/app/dashboard');
+      // }
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Invalid email or password');
+    } finally {
       setIsLoading(false);
-    }, 800);
-
-    if (mode === "owner") {
-      console.log("OWNER LOGIN:", { email, password });
-      // call API: /auth/login-owner
-    } else {
-      console.log("STAFF LOGIN:", { employeeId, password });
-      // call API: /auth/login-staff
     }
-
   };
 
 
-
-
-
-
-  const handleQuickLogin = (
-    userEmail: string,
-    userPassword: string,
-    role: 'owner' | 'receptionist' | 'housekeeping'
-  ) => {
-    setEmail(userEmail);
-    setPassword(userPassword);
-    setError('');
-    setIsLoading(true);
-
-    setTimeout(() => {
-      onLogin(role);
-      setIsLoading(false);
-    }, 500);
-  };
+  // Quick login demo removed to avoid unused-variable TypeScript error.
 
   return (
     <div className="min-h-screen bg-[#F4F6F8]">
@@ -98,7 +76,7 @@ export function Login({ onLogin, onSignupClick, onPricing }: LoginProps) {
             <div className="justify-self-center flex items-center gap-2">
               <Bed className="w-8 h-8 text-[#0F2A44]" />
               <span className="text-[#0F2A44] font-semibold text-2xl">
-                Nuzul
+                Maskan
               </span>
             </div>
 
@@ -127,15 +105,15 @@ export function Login({ onLogin, onSignupClick, onPricing }: LoginProps) {
             <div className="w-16 h-16 bg-[#0F2A44] rounded-2xl flex items-center justify-center mx-auto mb-4">
               <Bed className="w-8 h-8 text-white" />
             </div>
-            <h1 className="text-neutral-900 text-3xl mb-2 font-semibold">Welcome to Nuzul</h1>
+            <h1 className="text-neutral-900 text-3xl mb-2 font-semibold">Welcome to Maskan</h1>
             <p className="text-neutral-600">Sign in to your account</p>
           </div>
 
           <div className="flex gap-2 mb-4">
             <Button
               type="button"
-              variant={mode === "owner" ? "default" : "outline"}
-              onClick={() => setMode("owner")}
+              variant={mode === "OWNER" ? "default" : "outline"}
+              onClick={() => setMode("OWNER")}
               className="flex-1"
             >
               {/* مدير/مالك */}
@@ -144,8 +122,8 @@ export function Login({ onLogin, onSignupClick, onPricing }: LoginProps) {
 
             <Button
               type="button"
-              variant={mode === "staff" ? "default" : "outline"}
-              onClick={() => setMode("staff")}
+              variant={mode === "STAFF" ? "default" : "outline"}
+              onClick={() => setMode("STAFF")}
               className="flex-1"
             >
               {/* موظف */}
@@ -166,11 +144,11 @@ export function Login({ onLogin, onSignupClick, onPricing }: LoginProps) {
 
             <div className="space-y-2">
               <label className="text-neutral-700">
-                {mode === "owner" ? "Email Address" : "Employee ID"}
+                {mode === "OWNER" ? "Email Address" : "Employee ID"}
               </label>
 
               <div className="relative">
-                {mode === "owner" ? (
+                {mode === "OWNER" ? (
                   <>
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
                     <Input
@@ -218,10 +196,7 @@ export function Login({ onLogin, onSignupClick, onPricing }: LoginProps) {
             </div>
 
             <div className="flex items-center justify-between text-neutral-600">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" className="rounded border-neutral-300" />
-                <span>Remember me</span>
-              </label>
+              
               <button type="button" className="hover:text-blue-600 transition-colors">
                 Forgot password?
               </button>
@@ -235,70 +210,6 @@ export function Login({ onLogin, onSignupClick, onPricing }: LoginProps) {
               {isLoading ? 'Signing in...' : 'Sign In'}
             </Button>
           </form>
-
-
-
-          {/* <div className="mt-6 pt-6 border-t border-neutral-200">
-            <p className="text-neutral-700 mb-3">Demo Accounts:</p>
-            <div className="space-y-2">
-              <button
-                onClick={() => handleQuickLogin('owner@hotel.com', 'owner123', 'owner')}
-                disabled={isLoading}
-                className="w-full p-3 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-colors text-left disabled:opacity-50"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-blue-600 rounded-lg">
-                    <User className="w-4 h-4 text-white" />
-                  </div>
-                  <div>
-                    <p className="text-neutral-900">Hotel Owner</p>
-                    <p className="text-neutral-600">owner@hotel.com / owner123</p>
-                  </div>
-                </div>
-              </button>
-
-              <button
-                onClick={() => handleQuickLogin('receptionist@hotel.com', 'reception123', 'receptionist')}
-                disabled={isLoading}
-                className="w-full p-3 bg-green-50 hover:bg-green-100 border border-green-200 rounded-lg transition-colors text-left disabled:opacity-50"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-green-600 rounded-lg">
-                    <User className="w-4 h-4 text-white" />
-                  </div>
-                  <div>
-                    <p className="text-neutral-900">Receptionist</p>
-                    <p className="text-neutral-600">receptionist@hotel.com / reception123</p>
-                  </div>
-                </div>
-              </button>
-
-              <button
-                onClick={() =>
-                  handleQuickLogin(
-                    'housekeeping@hotel.com',
-                    'house123',
-                    'housekeeping'
-                  )
-                }
-                disabled={isLoading}
-                className="w-full p-3 bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-lg transition-colors text-left disabled:opacity-50"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-purple-600 rounded-lg">
-                    <User className="w-4 h-4 text-white" />
-                  </div>
-                  <div>
-                    <p className="text-neutral-900">Housekeeping</p>
-                    <p className="text-neutral-600">
-                      housekeeping@hotel.com / house123
-                    </p>
-                  </div>
-                </div>
-              </button>
-
-            </div>
-          </div> */}
 
           {onSignupClick && (
             <div className="text-center mt-6">

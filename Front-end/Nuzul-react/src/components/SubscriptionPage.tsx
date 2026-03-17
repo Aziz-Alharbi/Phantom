@@ -1,94 +1,89 @@
-import React, { useState } from 'react';
-import { 
-  CreditCard, 
-  Check, 
-  X, 
-  AlertTriangle, 
-  FileText, 
+import React, { useState, useEffect } from 'react';
+import {
+  CreditCard,
+  Check,
+  X,
+  AlertTriangle,
+  FileText,
   Calendar,
   ChevronDown,
   Lock,
   ArrowRight
 } from 'lucide-react';
 import { Button } from './ui/button';
+import type { Subscription } from '../types/subscription';
+
 
 type SubscriptionStatus = 'trial' | 'active' | 'expired';
-type PaymentMethod = 'credit-card' | 'apple-pay' | 'stc-pay';
+type PaymentMethod = 'stripe';
+
 
 interface PricingPlan {
   id: string;
   name: string;
-  roomRange: string;
   price: number;
   currency: string;
   features: string[];
 }
 
 export function SubscriptionPage() {
-  const [subscriptionStatus, setSubscriptionStatus] = useState<SubscriptionStatus>('trial');
+  // All state is now local and static
+  const [subscriptionStatus, setSubscriptionStatus] = useState<'trial' | 'active' | 'expired'>('trial');
   const [trialDaysRemaining, setTrialDaysRemaining] = useState(3);
   const [selectedPlan, setSelectedPlan] = useState<string>('professional');
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethod>('credit-card');
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'stripe'>('stripe');
   const [showCancelDialog, setShowCancelDialog] = useState(false);
 
-  const plans: PricingPlan[] = [
-    {
-      id: 'starter',
-      name: 'Starter',
-      roomRange: 'Up to 20 Rooms',
-      price: 249,
-      currency: 'SAR',
-      features: [
-        'Booking Management',
-        'Room Management',
-        'Staff & Access Control',
-        'Reports & Analytics',
-        'Pricing Management',
-        'Maintenance Tracking',
-        'Guest Management',
-        'Contract Management',
-        'Camera Monitoring',
-        'Housekeeping App'
-      ]
-    },
-    {
-      id: 'professional',
-      name: 'Professional',
-      roomRange: '21–50 Rooms',
-      price: 499,
-      currency: 'SAR',
-      features: [
-        'Everything in Starter',
-        'Priority Support',
-        'Advanced Analytics',
-        'Custom Reports',
-        'API Access',
-        'Multi-property Support'
-      ]
-    },
-    {
-      id: 'enterprise',
-      name: 'Enterprise',
-      roomRange: '50+ Rooms',
-      price: 0,
-      currency: 'SAR',
-      features: [
-        'Everything in Professional',
-        'Dedicated Account Manager',
-        'Custom Integrations',
-        'SLA Guarantee',
-        'On-premise Option',
-        'White Label Available'
-      ]
-    }
-  ];
 
-  const selectedPlanData = plans.find(p => p.id === selectedPlan);
+
+
+
+  const starterPlan: PricingPlan = {
+    id: 'starter',
+    name: 'Price',
+    price: 249,
+    currency: '£',
+    features: [
+      'Booking Management',
+      'Room Management',
+      'Staff & Access Control',
+      'Reports & Analytics',
+      'Pricing Management',
+      'Maintenance Tracking',
+      'Guest Management',
+      'Contract Management',
+      'Camera Monitoring',
+      'Housekeeping App'
+    ]
+  };
+
+  const selectedPlanData = starterPlan;
   const isExpired = subscriptionStatus === 'expired';
   const isActive = subscriptionStatus === 'active';
 
   // Calculate trial progress percentage
-const trialProgress = ((14 - trialDaysRemaining) / 14) * 100;
+  const trialProgress = ((14 - trialDaysRemaining) / 14) * 100;
+
+  const handleCheckout = async () => {
+    try {
+      const endpoint = "/api/payments/checkout";
+
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ planId: selectedPlan })
+      });
+
+      const data = await response.json();
+      if (data.url) window.location.href = data.url;
+      else alert("Failed to start payment");
+    } catch (e) {
+      alert("Something went wrong");
+    }
+  };
+
+
+
 
   return (
     <div className="min-h-screen bg-[#F4F6F8]">
@@ -112,34 +107,23 @@ const trialProgress = ((14 - trialDaysRemaining) / 14) * 100;
                 <p className="text-sm text-gray-500">Day {14 - trialDaysRemaining} of 14</p>
               </div>
             </div>
-            {/* <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden"> */}
             <div className="w-full bg-gray-300 rounded-full h-4 overflow-hidden border border-gray-400">
-
-              <div 
-                // className="h-full w-full bg-red-600"
-                className={`h-full rounded-full ${
-                trialDaysRemaining <= 3 ? "bg-red-600" :
-                trialDaysRemaining <= 7 ? "bg-orange-500" :
-                "bg-green-600"
-                }`}
-
-
-                
-                
+              <div
+                className={`h-full rounded-full ${trialDaysRemaining <= 3 ? "bg-red-600" :
+                  trialDaysRemaining <= 7 ? "bg-orange-500" :
+                    "bg-green-600"
+                  }`}
                 style={{ width: `${trialProgress}%` }}
-
-
-
               />
             </div>
-
-
           </div>
         )}
 
         {/* Expired Warning Banner */}
         {isExpired && (
-          <div className="bg-[#C94C4C] text-white rounded-xl p-6 mb-6 flex items-start gap-4">
+          <div className="bg-[#0F2A44] text-white rounded-xl p-6 mb-6 flex items-start gap-4">
+            {/* <div className="bg-[#0F2A44] rounded-xl p-6 text-white"> */}
+
             <AlertTriangle className="w-6 h-6 flex-shrink-0 mt-0.5" />
             <div className="flex-1">
               <h3 className="font-semibold mb-2">Your trial has expired</h3>
@@ -159,60 +143,28 @@ const trialProgress = ((14 - trialDaysRemaining) / 14) * 100;
           <div className="lg:col-span-2 space-y-6">
             {/* Select Your Plan */}
             <div className="bg-white rounded-xl p-6 border border-gray-200">
-              <h2 className="text-xl font-semibold text-[#0F2A44] mb-6">Select Your Plan</h2>
-              
+              <h2 className="text-xl font-semibold text-[#0F2A44] mb-6">Subscription</h2>
               <div className="space-y-4">
-                {plans.map((plan) => (
-                  <div
-                    key={plan.id}
-                    onClick={() => plan.id !== 'enterprise' && setSelectedPlan(plan.id)}
-                    className={`border-2 rounded-xl p-6 cursor-pointer transition-all ${
-                      selectedPlan === plan.id
-                        ? 'border-[#2E8B57] bg-[#2E8B57]/5'
-                        : 'border-gray-200 hover:border-gray-300'
-                    } ${plan.id === 'enterprise' ? 'opacity-75' : ''}`}
-                  >
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-1">
-                          <h3 className="font-semibold text-[#0F2A44]">{plan.name}</h3>
-                          {selectedPlan === plan.id && (
-                            <div className="w-6 h-6 bg-[#2E8B57] rounded-full flex items-center justify-center">
-                              <Check className="w-4 h-4 text-white" />
-                            </div>
-                          )}
-                        </div>
-                        <p className="text-sm text-gray-600">{plan.roomRange}</p>
-                      </div>
-                      <div className="text-right">
-                        {plan.id === 'enterprise' ? (
-                          <div>
-                            <p className="font-semibold text-[#0F2A44]">Custom</p>
-                            <p className="text-xs text-gray-500">Contact Sales</p>
-                          </div>
-                        ) : (
-                          <div>
-                            <p className="text-2xl font-bold text-[#0F2A44]">{plan.price}</p>
-                            <p className="text-sm text-gray-500">{plan.currency}/month</p>
-                          </div>
-                        )}
+                <div className="border-2 rounded-xl p-6 bg-[#2E8B57]/5 border-[#2E8B57]">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-3 mb-1">
+                        <h3 className="font-semibold text-lg text-[#0F2A44]">{starterPlan.name}</h3>
                       </div>
                     </div>
-                    
-                    <div className="flex flex-wrap gap-2">
-                      {plan.features.slice(0, 3).map((feature, idx) => (
-                        <span key={idx} className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">
-                          {feature}
-                        </span>
-                      ))}
-                      {plan.features.length > 3 && (
-                        <span className="text-xs text-gray-500 px-2 py-1">
-                          +{plan.features.length - 3} more
-                        </span>
-                      )}
+                    <div className="text-right">
+                      <p className="text-2xl font-bold text-[#0F2A44]">{starterPlan.price}</p>
+                      <p className="text-sm text-gray-500">{starterPlan.currency}/month</p>
                     </div>
                   </div>
-                ))}
+                  {/* <div className="flex flex-wrap gap-2">
+                    {starterPlan.features.map((feature, idx) => (
+                      <span key={idx} className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">
+                        {feature}
+                      </span>
+                    ))}
+                  </div> */}
+                </div>
               </div>
             </div>
 
@@ -220,130 +172,31 @@ const trialProgress = ((14 - trialDaysRemaining) / 14) * 100;
             {selectedPlan !== 'enterprise' && (
               <div className="bg-white rounded-xl p-6 border border-gray-200">
                 <h2 className="text-xl font-semibold text-[#0F2A44] mb-6">Payment Method</h2>
-                
+
                 {/* Payment Method Selection */}
                 <div className="space-y-3 mb-6">
                   <div
-                    onClick={() => setSelectedPaymentMethod('credit-card')}
-                    className={`border-2 rounded-lg p-4 cursor-pointer transition-all ${
-                      selectedPaymentMethod === 'credit-card'
-                        ? 'border-[#2E8B57] bg-[#2E8B57]/5'
-                        : 'border-gray-200 hover:border-gray-300'
-                    }`}
+                    className={`border-2 rounded-lg p-4 cursor-pointer transition-all border-[#2E8B57] bg-[#2E8B57]/5`}
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         <CreditCard className="w-5 h-5 text-gray-600" />
-                        <span className="font-medium text-[#0F2A44]">Credit / Debit Card</span>
+                        <span className="font-medium text-[#0F2A44]">Stripe (Card / Apple Pay)</span>
                       </div>
-                      {selectedPaymentMethod === 'credit-card' && (
-                        <Check className="w-5 h-5 text-[#2E8B57]" />
-                      )}
-                    </div>
-                  </div>
-
-                  <div
-                    onClick={() => setSelectedPaymentMethod('apple-pay')}
-                    className={`border-2 rounded-lg p-4 cursor-pointer transition-all ${
-                      selectedPaymentMethod === 'apple-pay'
-                        ? 'border-[#2E8B57] bg-[#2E8B57]/5'
-                        : 'border-gray-200 hover:border-gray-300'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="w-5 h-5 bg-black rounded flex items-center justify-center text-white text-xs font-bold">
-                          
-                        </div>
-                        <span className="font-medium text-[#0F2A44]">Apple Pay</span>
-                      </div>
-                      {selectedPaymentMethod === 'apple-pay' && (
-                        <Check className="w-5 h-5 text-[#2E8B57]" />
-                      )}
-                    </div>
-                  </div>
-
-                  <div
-                    onClick={() => setSelectedPaymentMethod('stc-pay')}
-                    className={`border-2 rounded-lg p-4 cursor-pointer transition-all ${
-                      selectedPaymentMethod === 'stc-pay'
-                        ? 'border-[#2E8B57] bg-[#2E8B57]/5'
-                        : 'border-gray-200 hover:border-gray-300'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="w-5 h-5 bg-purple-600 rounded flex items-center justify-center text-white text-xs font-bold">
-                          S
-                        </div>
-                        <span className="font-medium text-[#0F2A44]">STC Pay</span>
-                      </div>
-                      {selectedPaymentMethod === 'stc-pay' && (
-                        <Check className="w-5 h-5 text-[#2E8B57]" />
-                      )}
+                      <Check className="w-5 h-5 text-[#2E8B57]" />
                     </div>
                   </div>
                 </div>
 
-                {/* Card Details Form - Show when credit card selected */}
-                {selectedPaymentMethod === 'credit-card' && (
-                  <div className="space-y-4 p-4 bg-gray-50 rounded-lg">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Card Number
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="1234 5678 9012 3456"
-                        className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2E8B57] focus:border-transparent"
-                        disabled={isExpired}
-                      />
-                    </div>
-                    
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Expiry Date
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="MM/YY"
-                          className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2E8B57] focus:border-transparent"
-                          disabled={isExpired}
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          CVV
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="123"
-                          className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2E8B57] focus:border-transparent"
-                          disabled={isExpired}
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Cardholder Name
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="John Doe"
-                        className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2E8B57] focus:border-transparent"
-                        disabled={isExpired}
-                      />
-                    </div>
-                  </div>
-                )}
-
                 {/* Pay Button */}
                 <div className="mt-6">
-                  <Button 
+                  {/* <Button 
                     className="w-full py-6 text-lg bg-[#2E8B57] hover:bg-[#247047] flex items-center justify-center gap-2"
                     onClick={() => setSubscriptionStatus('active')}
+                  > */}
+                  <Button
+                    className="w-full py-6 text-lg bg-[#2E8B57] hover:bg-[#247047] ..."
+                    onClick={handleCheckout} // ← هنا
                   >
                     Pay {selectedPlanData?.price} {selectedPlanData?.currency} & Activate
                     <ArrowRight className="w-5 h-5" />
@@ -377,7 +230,7 @@ const trialProgress = ((14 - trialDaysRemaining) / 14) * 100;
             {selectedPlanData && selectedPlan !== 'enterprise' && (
               <div className="bg-white rounded-xl p-6 border border-gray-200">
                 <h3 className="font-semibold text-[#0F2A44] mb-4">Order Summary</h3>
-                
+
                 <div className="space-y-3 pb-4 border-b border-gray-200">
                   <div className="flex justify-between">
                     <span className="text-gray-600">{selectedPlanData.name} Plan</span>
@@ -410,7 +263,7 @@ const trialProgress = ((14 - trialDaysRemaining) / 14) * 100;
             {isActive && (
               <div className="bg-white rounded-xl p-6 border border-gray-200">
                 <h3 className="font-semibold text-[#0F2A44] mb-4">Manage Subscription</h3>
-                
+
                 <div className="space-y-3">
                   <button className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors">
                     <div className="flex items-center gap-3">
@@ -428,7 +281,7 @@ const trialProgress = ((14 - trialDaysRemaining) / 14) * 100;
                     <ChevronDown className="w-5 h-5 text-gray-400" />
                   </button>
 
-                  <button 
+                  <button
                     onClick={() => setShowCancelDialog(true)}
                     className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-red-50 rounded-lg transition-colors group"
                   >
@@ -457,12 +310,12 @@ const trialProgress = ((14 - trialDaysRemaining) / 14) * 100;
             )}
 
             {/* Support */}
-            <div className="bg-gradient-to-br from-[#0F2A44] to-[#1a3d5f] rounded-xl p-6 text-white">
+            <div className="bg-[#0F2A44] rounded-xl p-6 text-white">
               <h3 className="font-semibold mb-2">Need Help?</h3>
-              <p className="text-white/80 text-sm mb-4">
-                Our support team is here to help you get the most out of Nuzul.
+              <p className="text-white/100 text-sm mb-4">
+                Our support team is here to help you get the most out of Maskan.
               </p>
-              <Button variant="outline" className="w-full border-white text-white hover:bg-white hover:text-[#0F2A44]">
+              <Button variant="outline" className="w-full border-white text-[#0F2A44] hover:bg-white hover:text-[#0F2A44]">
                 Contact Support
               </Button>
             </div>

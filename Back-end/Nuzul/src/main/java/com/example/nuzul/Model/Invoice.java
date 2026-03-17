@@ -1,9 +1,7 @@
 package com.example.nuzul.Model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -24,11 +22,19 @@ public class Invoice {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private Long hotelId;
+    @JsonIgnore
+    @ManyToOne
+    @JoinColumn(name = "hotel_id")
+    private Hotel hotel;
 
-    // one of them
+    @JsonIgnore
+    @ManyToOne
+    @JoinColumn(name = "guest_id")
+    private Guest guest;
+
+    // one of them هل نربط ب الحجز؟
     private Long bookingId;
-    private Long subscriptionId;
+
 
     private BigDecimal totalAmount;
     private BigDecimal paidAmount;

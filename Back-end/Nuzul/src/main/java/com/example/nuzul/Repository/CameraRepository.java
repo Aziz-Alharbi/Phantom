@@ -7,10 +7,10 @@ import org.springframework.stereotype.Repository;
 import java.util.Collection;
 
 @Repository
-public interface CameraRepository extends JpaRepository<Camera, Integer> {
+public interface CameraRepository extends JpaRepository<Camera, Long> {
 
 
-    Camera findCameraById(Integer id);
+    Camera findCameraById(Long id);
 
     Collection<Object> findAllByStatus(Camera.CameraStatus cameraStatus);
 }

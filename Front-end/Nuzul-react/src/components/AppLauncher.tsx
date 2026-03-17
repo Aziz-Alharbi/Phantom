@@ -30,7 +30,7 @@ export function AppLauncher({ onSelectApp }: AppLauncherProps) {
           <div className="w-24 h-24 bg-white rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-2xl">
             <Bed className="w-14 h-14 text-[#0F2A44]" />
           </div>
-          <h1 className="text-white text-4xl mb-3 font-semibold">Nuzul</h1>
+          <h1 className="text-white text-4xl mb-3 font-semibold">Maskan</h1>
           <p className="text-white/90 text-xl">Hotel Management System</p>
           <p className="text-white/70 mt-2">Choose your application</p>
         </div>
@@ -49,7 +49,7 @@ export function AppLauncher({ onSelectApp }: AppLauncherProps) {
               </div>
               <h2 className="text-neutral-900 text-2xl mb-3">Marketing Site</h2>
               <p className="text-neutral-600 mb-6 leading-relaxed">
-                Explore features and benefits of Nuzul
+                Explore features and benefits of Maskan
               </p>
               <Button size="lg" className="w-full bg-[#0F2A44] hover:bg-[#1a3a5a]">
                 View Landing Page

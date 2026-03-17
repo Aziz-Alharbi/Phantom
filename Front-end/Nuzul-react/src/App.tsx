@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -7,6 +7,7 @@ import {
   useNavigate,
   NavLink,
   Outlet,
+  
 } from "react-router-dom";
 
 import { Dashboard } from "./components/Dashboard";
@@ -16,9 +17,9 @@ import { Guests } from "./components/Guests";
 import { Contracts } from "./components/Contracts";
 import { FloorPlan } from "./components/FloorPlan";
 import { CameraMonitoring } from "./components/CameraMonitoring";
-import { Maintenance } from "./components/Maintenance";
+import { Tasks } from "./components/Tasks";
 import { PricingManagement } from "./components/PricingManagement";
-import { FinancialReports } from "./components/FinancialReports";
+// import { FinancialReports } from "./components/FinancialReports";
 import { StaffAccessSettings } from "./components/StaffAccessSettings";
 import { LandingPage } from "./components/LandingPage";
 import { Login } from "./components/Login";
@@ -40,11 +41,12 @@ import {
   Building2,
   Video,
   Wrench,
-  DollarSign,
+  PoundSterling,
   TrendingUp,
   Settings,
   SubscriptIcon,
   CreditCard,
+  Ticket
 } from "lucide-react";
 
 import { Button } from "./components/ui/button";
@@ -52,22 +54,26 @@ import { Toaster } from "./components/ui/sonner";
 import { PricingPage } from "./components/PricingPage";
 import { SubscriptionPage } from "./components/SubscriptionPage";
 
-type UserRole = "owner" | "receptionist" | 'housekeeping';
+type UserRole = string;
+
 
 function ProtectedRoute({
-  isAuthenticated,
   allowRoles,
   userRole,
   children,
 }: {
-  isAuthenticated: boolean;
   allowRoles?: UserRole[];
   userRole?: UserRole;
   children: React.ReactNode;
 }) {
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+
+  const token = localStorage.getItem("token");
+
+  if (!token) return <Navigate to="/login" replace />;
+
   if (allowRoles && (!userRole || !allowRoles.includes(userRole)))
     return <Navigate to="/login" replace />;
+
   return <>{children}</>;
 }
 
@@ -83,8 +89,8 @@ function AppLayout({
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const receptionistAccessiblePages = useMemo(
-    () => ["dashboard", "rooms", "bookings", "guests", 
-    //  "floorplan", 
+    () => ["dashboard", "rooms", "bookings", "guests",
+      //  "floorplan", 
       "maintenance"],
     []
   );
@@ -97,30 +103,30 @@ function AppLayout({
       { id: "guests", name: "Guests", icon: Users, to: "/app/guests" },
       { id: "contracts", name: "Contracts", icon: FileText, to: "/app/contracts" },
       // { id: "floorplan", name: "Floor Plan", icon: Building2, to: "/app/floorplan" },
-      { id: "cameras", name: "Camera Monitoring", icon: Video, to: "/app/cameras" },
-      { id: "maintenance", name: "Maintenance", icon: Wrench, to: "/app/maintenance" },
-      { id: "pricing", name: "Pricing Management", icon: DollarSign, to: "/app/pricing" },
-      { id: "reports", name: "Financial Reports", icon: TrendingUp, to: "/app/reports" },
+      // { id: "cameras", name: "Camera Monitoring", icon: Video, to: "/app/cameras" },
+      { id: "tasks", name: "Tasks", icon: Ticket, to: "/app/tasks" },
+      // { id: "pricing", name: "Pricing Management", icon: PoundSterling, to: "/app/pricing" },
+      // { id: "reports", name: "Financial Reports", icon: TrendingUp, to: "/app/reports" },
       { id: "settings", name: "Staff Access Settings", icon: Settings, to: "/app/settings" },
-      { id: 'subscription', name: 'Billing & Subscription', icon: CreditCard, to: "/app/subscription" }, 
+      // { id: 'subscription', name: 'Billing & Subscription', icon: CreditCard, to: "/app/subscription" },
 
     ],
     []
   );
 
   const filteredNavigation =
-    userRole === "owner"
+    userRole === "OWNER"
       ? navigation
       : navigation.filter((item) => receptionistAccessiblePages.includes(item.id));
 
   const userInfo =
-    userRole === "owner"
+    userRole === "OWNER"
       ? { name: "Hotel Owner", badge: "Owner", badgeColor: "bg-blue-100 text-blue-700" }
       : {
-          name: "Receptionist",
-          badge: "Receptionist",
-          badgeColor: "bg-green-100 text-green-700",
-        };
+        name: "Receptionist",
+        badge: "Receptionist",
+        badgeColor: "bg-green-100 text-green-700",
+      };
 
   return (
     <div className="flex h-screen bg-neutral-50">
@@ -143,7 +149,7 @@ function AppLayout({
         <div className="flex items-center justify-between p-6 border-b border-[#1a3a5a] flex-shrink-0">
           <div className="flex items-center gap-2">
             <Bed className="w-8 h-8 text-white" />
-            <span className="text-white font-semibold text-xl">Nuzul</span>
+            <span className="text-white font-semibold text-xl">Maskan</span>
           </div>
           <Button
             variant="ghost"
@@ -226,43 +232,52 @@ function AppLayout({
 function AppRoutes() {
   const navigate = useNavigate();
 
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [userRole, setUserRole] = useState<UserRole>("receptionist"); // default
 
-const handleLogin = (role: UserRole) => {
-  setIsAuthenticated(true);
-  setUserRole(role);
+  // تهيئة حالة المصادقة من localStorage عند بدء التشغيل
+  const [isAuthenticated, setIsAuthenticated] = useState(() => !!localStorage.getItem("token"));
+  const [userRole, setUserRole] = useState<UserRole>(() => (localStorage.getItem("role") as UserRole) || "receptionist");
 
-  if (role === "housekeeping") {
-    navigate("/mobile", { replace: true });
-    return;
-  }
+  // عند تحميل التطبيق أو تغيير التوكن، حدث الحالة من localStorage
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    setIsAuthenticated(!!token);
+    const role = localStorage.getItem("role") as UserRole;
+    if (role) setUserRole(role);
+  }, []);
 
-  // owner + receptionist
-  navigate("/app/dashboard", { replace: true });
-};
+
+  const handleLogin = (auth: UserRole | { role: UserRole; hotelId: number | null }) => {
+    const role = typeof auth === "string" ? auth : auth.role;
+    const hotelId = typeof auth === "string" ? null : auth.hotelId;
+
+    setIsAuthenticated(true);
+    setUserRole(role);
+
+    if (role === "housekeeping") return navigate("/mobile", { replace: true });
+
+    if (hotelId == null) return navigate("/hotel/create", { replace: true });
+
+    navigate("/app/dashboard", { replace: true });
+  };
+
 
 
   const handleSignupComplete = () => {
     setIsAuthenticated(true);
-    setUserRole("owner");
+    setUserRole("OWNER");
     navigate("/app/dashboard", { replace: true });
   };
 
   const handleLogout = () => {
+    // حذف جميع بيانات المستخدم من localStorage
+    localStorage.removeItem("token");
+    localStorage.removeItem("userId");
+    localStorage.removeItem("role");
+    localStorage.removeItem("hotelId");
     setIsAuthenticated(false);
+    setUserRole("receptionist");
     navigate("/login", { replace: true });
   };
-
-  // const handleLauncherSelect = (app: "desktop" | "mobile" | "tablet" | "landing" | "launcher") => {
-  //   if (app === "mobile") return navigate("/mobile");
-  //   if (app === "tablet") return navigate("/tablet");
-  //   if (app === "desktop") {
-  //     return navigate(isAuthenticated ? "/app/dashboard" : "/login");
-  //   }
-  //   // لا نسمح بالرجوع للـ marketing من launcher
-  //   return navigate("/launcher");
-  // };
 
   return (
     <>
@@ -279,14 +294,14 @@ const handleLogin = (role: UserRole) => {
 
 
 
-          <Route
+        <Route
           path="/"
           element={<PricingPage onPricing={() => navigate("/login")} />}
         />
 
         <Route
           path="/"
-          // element={<LandingPage onPricing={() => navigate("/launcher")} />}
+        // element={<LandingPage onPricing={() => navigate("/launcher")} />}
         />
 
         {/* Launcher */}
@@ -318,63 +333,62 @@ const handleLogin = (role: UserRole) => {
           }
         />
 
-{/* Mobile / Tablet (Protected) */}
 
-<Route
-  path="/mobile"
-  element={
-    <ProtectedRoute
-      isAuthenticated={isAuthenticated}
-      userRole={userRole}
-      allowRoles={["housekeeping"]}
-    >
-      <HousekeepingApp />
-    </ProtectedRoute>
-  }
-/>
+        {/* Mobile / Tablet (Protected) */}
 
-<Route
-  path="/tablet"
-  element={
-    <ProtectedRoute
-      isAuthenticated={isAuthenticated}
-      userRole={userRole}
-      allowRoles={["housekeeping"]}
-    >
-      <HousekeepingTabletApp />
-    </ProtectedRoute>
-  }
-/>
-        
+        <Route
+          path="/mobile"
+          element={
+            <ProtectedRoute
+              userRole={userRole}
+              allowRoles={["housekeeping"]}
+            >
+              <HousekeepingApp />
+            </ProtectedRoute>
+          }
+        />
 
-          <Route
-path="/app"
-  element={
-    <ProtectedRoute isAuthenticated={isAuthenticated} userRole={userRole} allowRoles={["owner","receptionist"]}>
-  <AppLayout userRole={userRole} onLogout={handleLogout} />
-</ProtectedRoute>
-  }
-  
+        <Route
+          path="/tablet"
+          element={
+            <ProtectedRoute
+              userRole={userRole}
+              allowRoles={["housekeeping"]}
+            >
+              <HousekeepingTabletApp />
+            </ProtectedRoute>
+          }
+        />
 
->
 
-  
+        <Route
+          path="/app"
+          element={
+            <ProtectedRoute userRole={userRole} allowRoles={["OWNER", "RECEPTIONIST"]}>
+              <AppLayout userRole={userRole} onLogout={handleLogout} />
+            </ProtectedRoute>
+          }
+
+
+        >
+
+
 
 
           <Route index element={<Navigate to="/app/dashboard" replace />} />
           {/* <Route path="dashboard" element={<Dashboard userRole={userRole} />} /> */}
-          <Route path="dashboard" element={<Dashboard userRole={userRole as "owner" | "receptionist"} />} />
+          <Route path="dashboard" element={<Dashboard userRole={userRole as "OWNER" | "RECEPTIONIST"} />} />
           <Route path="rooms" element={<Rooms />} />
           <Route path="bookings" element={<Bookings />} />
           <Route path="guests" element={<Guests />} />
           <Route path="contracts" element={<Contracts />} />
           {/* <Route path="floorplan" element={<FloorPlan />} /> */}
-          <Route path="cameras" element={<CameraMonitoring />} />
-          <Route path="maintenance" element={<Maintenance />} />
-          <Route path="pricing" element={<PricingManagement />} />
-          <Route path="reports" element={<FinancialReports />} />
+          {/* <Route path="cameras" element={<CameraMonitoring />} /> */}
+          <Route path="tasks" element={<Tasks />} />
+          {/* <Route path="pricing" element={<PricingManagement />} /> */}
+          {/* <Route path="reports" element={<FinancialReports />} /> */}
           <Route path="settings" element={<StaffAccessSettings />} />
-          <Route path="subscription" element={<SubscriptionPage />} />
+          {/* <Route path="subscription" element={<SubscriptionPage />} /> */}
 
 
 

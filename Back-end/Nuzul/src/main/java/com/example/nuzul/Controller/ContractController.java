@@ -17,7 +17,7 @@ public class ContractController {
     private final ContractService contractService;
 
     @GetMapping("/get/{id}")
-    public ResponseEntity<?> getContract(@PathVariable Integer id ) {
+    public ResponseEntity<?> getContract(@PathVariable Long id ) {
         return ResponseEntity.status(HttpStatus.OK).body(contractService.getContract(id));
     }
 
@@ -33,13 +33,13 @@ public class ContractController {
     }
 
     @PutMapping("/update/{id}")
-    public ResponseEntity<?> updateContract(@Valid @RequestBody ContractDTO contractDTO  , @PathVariable Integer id ) {
+    public ResponseEntity<?> updateContract(@Valid @RequestBody ContractDTO contractDTO  , @PathVariable Long id ) {
         contractService.updateContract(contractDTO, id);
         return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse("Contract has been updated successfully !"));
     }
 
     @DeleteMapping("/delete/{id}")
-    public ResponseEntity<?> deleteContract(@PathVariable Integer id ) {
+    public ResponseEntity<?> deleteContract(@PathVariable Long id ) {
         contractService.deleteContract(id);
         return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse("Contract has been deleted successfully !"));
     }

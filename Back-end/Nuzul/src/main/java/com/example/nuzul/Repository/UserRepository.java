@@ -9,8 +9,14 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 
 @Repository
-public interface UserRepository extends JpaRepository<User, Integer> {
+public interface UserRepository extends JpaRepository<User, Long> {
 
 
     User findByEmail(@NotEmpty(message = "Email cannot be null") @Email(message = "Email is not valid") String email);
+
+    User findByEmployeeId(String employeeId);
+
+    User findByEmployeeIdAndHotel_Id(String employeeId, Long hotelId);
+
+    List<User> findByHotel_IdAndRole_NameNot(Long id, String owner);
 }

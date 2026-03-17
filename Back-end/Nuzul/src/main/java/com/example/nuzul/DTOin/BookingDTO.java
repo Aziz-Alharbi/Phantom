@@ -21,40 +21,31 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @NoArgsConstructor
 
-
 public class BookingDTO {
 
-    @NotNull(message = "Guest name cannot be null")
-    private Long roomId;   // 305
+//    @NotNull(message = "Guest name cannot be null")
+//    private Long hotelId;
 
-    // Guest snapshot (from form)
-    @NotEmpty(message = "Guest name cannot be null")
-    private String guestName;
-    @NotEmpty(message = "Guest email cannot be null")
-    private String guestEmail;
-    @NotEmpty(message = "Guest phone cannot be null")
-    private String guestPhone;
+    @NotNull(message = "Room is required")
+    private Long roomId;
 
-    @NotNull(message = "Number of guests cannot be null")
+    @NotNull(message = "Guest is required")
+    private Long guestId;
+
+    //    @NotNull(message = "Number of guests cannot be null")
     private Integer numberOfGuests;
 
-    @NotNull(message = "Check in date cannot be null")
+    @NotNull(message = "Check-in date is required")
     private LocalDate checkInDate;
 
-    @NotNull(message = "Check out date cannot be null")
+    @NotNull(message = "Check-out date is required")
     private LocalDate checkOutDate;
 
-    @NotNull(message = "Booking source cannot be null")
+    private Booking.BookingStatus status;
     private Booking.BookingSource source;
-
-    @NotNull(message = "Payment status cannot be null")
     private Booking.PaymentStatus paymentStatus;
 
+    private BigDecimal totalAmount;
     private Double discount;
-
     private String notes;
-
-
-
-
 }

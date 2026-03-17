@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card } from './ui/card';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
@@ -6,13 +6,13 @@ import {
   Video, 
   Circle, 
   Filter, 
-  Camera, 
   AlertCircle,
   Clock,
   CheckCircle,
   XCircle,
   Plus,
-  Trash2
+  Trash2,
+  Camera as CameraIcon
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -43,17 +43,12 @@ import {
 } from './ui/alert-dialog';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
+import type { Camera } from '../types/camera';
+import cameraService from '../services/cameraService';
 
-type CameraStatus = 'online' | 'offline';
-type CameraLocation = 'lobby' | 'reception' | 'parking' | 'corridor' | 'pool' | 'gym' | 'restaurant';
-
-interface Camera {
-  id: string;
-  name: string;
-  location: CameraLocation;
-  status: CameraStatus;
-  lastActive: string;
-}
+type CameraItem = Camera & { lastActive?: string };
+type CameraStatus = CameraItem['status'];
+type CameraLocation = 'lobby' | 'reception' | 'parking' | 'corridor' | 'pool' | 'gym' | 'restaurant' | 'other';
 
 interface ActivityLog {
   id: string;
@@ -64,42 +59,53 @@ interface ActivityLog {
 }
 
 export function CameraMonitoring() {
-  const [cameras, setCameras] = useState<Camera[]>([
-    { id: 'cam-001', name: 'Lobby - Main Entrance', location: 'lobby', status: 'online', lastActive: '2 min ago' },
-    { id: 'cam-002', name: 'Lobby - Elevator Area', location: 'lobby', status: 'online', lastActive: '1 min ago' },
-    { id: 'cam-003', name: 'Reception Desk', location: 'reception', status: 'online', lastActive: '3 min ago' },
-    { id: 'cam-004', name: 'Reception - Waiting Area', location: 'reception', status: 'online', lastActive: '1 min ago' },
-    { id: 'cam-005', name: 'Parking Lot - Entrance', location: 'parking', status: 'online', lastActive: '5 min ago' },
-    { id: 'cam-006', name: 'Parking Lot - Main Area', location: 'parking', status: 'offline', lastActive: '2 hours ago' },
-    { id: 'cam-007', name: 'Corridor - Floor 1', location: 'corridor', status: 'online', lastActive: '2 min ago' },
-    { id: 'cam-008', name: 'Corridor - Floor 2', location: 'corridor', status: 'online', lastActive: '4 min ago' },
-    { id: 'cam-009', name: 'Corridor - Floor 3', location: 'corridor', status: 'online', lastActive: '1 min ago' },
-    { id: 'cam-010', name: 'Pool Area - Deck', location: 'pool', status: 'online', lastActive: '6 min ago' },
-    { id: 'cam-011', name: 'Gym - Main Floor', location: 'gym', status: 'offline', lastActive: '1 hour ago' },
-    { id: 'cam-012', name: 'Restaurant - Dining Area', location: 'restaurant', status: 'online', lastActive: '2 min ago' },
-  ]);
-
-  const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([
-    { id: 'log-001', cameraName: 'Lobby - Main Entrance', event: 'Motion detected at entrance', timestamp: '2 min ago', type: 'motion' },
-    { id: 'log-002', cameraName: 'Reception Desk', event: 'Motion detected', timestamp: '3 min ago', type: 'motion' },
-    { id: 'log-003', cameraName: 'Parking Lot - Main Area', event: 'Camera went offline', timestamp: '2 hours ago', type: 'offline' },
-    { id: 'log-004', cameraName: 'Corridor - Floor 3', event: 'Motion detected in hallway', timestamp: '5 min ago', type: 'motion' },
-    { id: 'log-005', cameraName: 'Pool Area - Deck', event: 'Motion detected', timestamp: '8 min ago', type: 'motion' },
-    { id: 'log-006', cameraName: 'Gym - Main Floor', event: 'Camera went offline', timestamp: '1 hour ago', type: 'offline' },
-    { id: 'log-007', cameraName: 'Reception - Waiting Area', event: 'Suspicious activity detected', timestamp: '12 min ago', type: 'alert' },
-    { id: 'log-008', cameraName: 'Restaurant - Dining Area', event: 'Motion detected', timestamp: '15 min ago', type: 'motion' },
-    { id: 'log-009', cameraName: 'Lobby - Elevator Area', event: 'Camera reconnected', timestamp: '1 hour ago', type: 'online' },
-    { id: 'log-010', cameraName: 'Corridor - Floor 2', event: 'Motion detected', timestamp: '20 min ago', type: 'motion' },
-  ]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [cameras, setCameras] = useState<CameraItem[]>([]);
+  const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
 
   const [locationFilter, setLocationFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [cameraToDelete, setCameraToDelete] = useState<Camera | null>(null);
+  const [cameraToDelete, setCameraToDelete] = useState<CameraItem | null>(null);
   
   // Form state for new camera
   const [newCameraName, setNewCameraName] = useState('');
   const [newCameraLocation, setNewCameraLocation] = useState<CameraLocation>('lobby');
+  
+  useEffect(() => {
+    setLoading(true);
+
+    cameraService
+      .getAll()
+      .then((data) => {
+        setCameras(data);
+        setError("");
+      })
+      .catch(() => {
+        setError("Failed to load cameras. Please try again later.");
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="w-full h-screen flex items-center justify-center">
+        <p className="text-lg"> Loading ... </p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="w-full h-screen flex items-center justify-center">
+        <div className="text-red-600 text-lg">{error}</div>
+      </div>
+    );
+  }
+
 
   const handleSnapshot = (cameraName: string) => {
     toast.success(`Snapshot captured from ${cameraName}`);
@@ -111,7 +117,7 @@ export function CameraMonitoring() {
       return;
     }
 
-    const newCamera: Camera = {
+    const newCamera: CameraItem = {
       id: `cam-${String(cameras.length + 1).padStart(3, '0')}`,
       name: newCameraName,
       location: newCameraLocation,
@@ -409,7 +415,7 @@ export function CameraMonitoring() {
                       onClick={() => handleSnapshot(camera.name)}
                       disabled={camera.status === 'offline'}
                     >
-                      <Camera className="w-4 h-4 mr-2" />
+                      <CameraIcon className="w-4 h-4 mr-2" />
                       Snapshot
                     </Button>
                   </div>

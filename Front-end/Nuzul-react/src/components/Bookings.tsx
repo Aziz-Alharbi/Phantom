@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
@@ -26,33 +26,90 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./ui/select";
-import { Search, Calendar, Eye, Pencil, Trash2, Filter } from 'lucide-react';
+import { Search, Calendar, Eye, Pencil, Trash2, Bed } from 'lucide-react';
+import type { Booking, BookingStatus, BookingResponse } from "../types/booking";
+import { mapUiToDto } from "../services/bookingService"; // عدّل المسار حسب مشروعك
 
-interface Booking {
-  id: string;
-  guestName: string;
-  email?: string;
-  phone?: string;
-  roomNumber: string;
-  checkIn: string;
-  checkOut: string;
-  guests: number;
-  status: 'pending' | 'confirmed' | 'checked_in' | 'checked_out' | 'cancelled' | 'no_show';
-  source?: 'walk_in' | 'online' | 'phone';
-  paymentStatus?: 'unpaid' | 'partial' | 'paid';
-  discount?: number;
-  totalAmount: number;
-  notes?: string;
-}
-
-type BookingStatus = Booking["status"];
+import bookingService from '../services/bookingService';
+import roomService from '../services/roomService';
 
 
 export function Bookings() {
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [bookings, setBookings] = useState<Booking[]>([]);
+
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<"all" | BookingStatus>("all");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+
+  useEffect(() => {
+    setLoading(true);
+
+    Promise.all([bookingService.getAll(), roomService.getAll()])
+      .then(([bookingsData, roomsData]) => {
+        console.log("sample booking:", bookingsData[0]);
+
+        const ui = bookingsData.map((b: any) => {
+          const guestId = b.guestId ?? b.guest?.id;
+          const roomId = b.roomId ?? b.room?.id;
+          const room = roomsData.find((r: any) => r.id === Number(roomId) || String(r.id) === String(roomId));
+
+          const guestName =
+            b.guestName ??
+            (b.guest ? `${b.guest.firstName ?? ""} ${b.guest.lastName ?? ""}`.trim() : "") ??
+            String(guestId ?? "—");
+
+          const roomNumber =
+            b.roomNumber ??
+            b.room?.roomNumber ??
+            String(roomId ?? "—");
+
+          const guestEmail = b.guestEmail ?? b.guest?.email ?? "";
+          const guestPhone = b.guestPhone ?? b.guest?.phone ?? "";
+
+          return {
+            id: String(b.id),
+
+            guestId,
+            roomId,
+            hotelId: b.hotelId ?? b.hotel?.id,
+
+            guestName,
+            roomNumber,
+            email: guestEmail,
+            phone: guestPhone,
+
+            checkIn: b.checkInDate,
+            checkOut: b.checkOutDate,
+            guests: b.numberOfGuests,
+            status: (b.status ?? "PENDING").toLowerCase() as any,
+            source: b.source?.toLowerCase() as any,
+            paymentStatus:
+              b.paymentStatus === "PARTIALLY_PAID"
+                ? "partial"
+                : b.paymentStatus?.toLowerCase() as any,
+            discount: b.discount ?? 0,
+            totalAmount: Number(b.totalAmount ?? 0),
+            notes: b.notes ?? "",
+            roomStatus: String(room?.status ?? b.roomStatus ?? b.room?.status ?? "").toLowerCase(),
+          };
+
+        });
+
+
+
+
+        setBookings(ui);
+        setError("");
+      })
+      .catch((err) => {
+        console.error("Bookings fetch error:", err);
+        setError("Failed to load bookings. Please try again later.");
+      })
+      .finally(() => setLoading(false));
+  }, []);
 
 
   const [open, setOpen] = useState(false);
@@ -70,140 +127,22 @@ export function Bookings() {
     setSelectedBooking(booking);
     setDeleteOpen(true);
   };
-const [bookingModalOpen, setBookingModalOpen] = useState(false);
 
-// const [bookings, setBookings] = useState<Booking[]>([]);
-const [bookings, setBookings] = useState<Booking[]>([
+  if (loading) {
+    return (
+      <div className="w-full h-screen flex items-center justify-center">
+        <p className="text-lg"> Loading ... </p>
+      </div>
+    );
+  }
 
-    {
-      id: 'BK001',
-      guestName: 'John Smith',
-      email: 'john.smith@email.com',
-      phone: '+1 555 111 0001',
-      roomNumber: '101',
-      checkIn: '2025-11-16',
-      checkOut: '2025-11-18',
-      guests: 1,
-      status: 'confirmed',
-      source: 'online',
-      paymentStatus: 'paid',
-      discount: 0,
-      totalAmount: 198,
-      notes: ''
-    },
-    {
-      id: 'BK002',
-      guestName: 'Sarah Johnson',
-      email: 'sarah.j@email.com',
-      phone: '+1 555 111 0002',
-      roomNumber: '205',
-      checkIn: '2025-11-17',
-      checkOut: '2025-11-20',
-      guests: 2,
-      status: 'confirmed',
-      source: 'phone',
-      paymentStatus: 'partial',
-      discount: 20,
-      totalAmount: 447,
-      notes: 'Late arrival'
-    },
-    {
-      id: 'BK003',
-      guestName: 'Michael Brown',
-      email: 'm.brown@email.com',
-      phone: '+1 555 111 0003',
-      roomNumber: '304',
-      checkIn: '2025-11-16',
-      checkOut: '2025-11-19',
-      guests: 2,
-      status: 'checked_in',
-      source: 'walk_in',
-      paymentStatus: 'paid',
-      discount: 0,
-      totalAmount: 897,
-      notes: ''
-    },
-    {
-      id: 'BK004',
-      guestName: 'Emily Davis',
-      email: 'emily.d@email.com',
-      phone: '+1 555 111 0004',
-      roomNumber: '412',
-      checkIn: '2025-11-18',
-      checkOut: '2025-11-21',
-      guests: 1,
-      status: 'pending',
-      source: 'online',
-      paymentStatus: 'unpaid',
-      discount: 0,
-      totalAmount: 297,
-      notes: 'Needs quiet room'
-    },
-    {
-      id: 'BK005',
-      guestName: 'David Wilson',
-      email: 'd.wilson@email.com',
-      phone: '+1 555 111 0005',
-      roomNumber: '302',
-      checkIn: '2025-11-14',
-      checkOut: '2025-11-16',
-      guests: 2,
-      status: 'checked_out',
-      source: 'walk_in',
-      paymentStatus: 'paid',
-      discount: 0,
-      totalAmount: 298,
-      notes: ''
-    },
-    {
-      id: 'BK006',
-      guestName: 'Lisa Anderson',
-      email: 'lisa.a@email.com',
-      phone: '+1 555 111 0006',
-      roomNumber: '203',
-      checkIn: '2025-11-15',
-      checkOut: '2025-11-18',
-      guests: 2,
-      status: 'checked_in',
-      source: 'online',
-      paymentStatus: 'paid',
-      discount: 15,
-      totalAmount: 447,
-      notes: ''
-    },
-    {
-      id: 'BK007',
-      guestName: 'James Taylor',
-      email: 'j.taylor@email.com',
-      phone: '+1 555 111 0007',
-      roomNumber: '105',
-      checkIn: '2025-11-20',
-      checkOut: '2025-11-22',
-      guests: 1,
-      status: 'confirmed',
-      source: 'phone',
-      paymentStatus: 'unpaid',
-      discount: 0,
-      totalAmount: 198,
-      notes: ''
-    },
-    {
-      id: 'BK008',
-      guestName: 'Emma Martinez',
-      email: 'emma.m@email.com',
-      phone: '+1 555 111 0008',
-      roomNumber: '401',
-      checkIn: '2025-11-19',
-      checkOut: '2025-11-23',
-      guests: 4,
-      status: 'pending',
-      source: 'online',
-      paymentStatus: 'unpaid',
-      discount: 50,
-      totalAmount: 1196,
-      notes: 'Family stay'
-    }
-  ]);
+  if (error) {
+    return (
+      <div className="w-full h-screen flex items-center justify-center">
+        <div className="text-red-600 text-lg">{error}</div>
+      </div>
+    );
+  }
 
   const filteredBookings = bookings.filter((b) => {
     const q = searchTerm.toLowerCase();
@@ -228,6 +167,9 @@ const [bookings, setBookings] = useState<Booking[]>([
   });
 
   const validateBooking = (booking: Booking) => {
+    if (!booking.guestId) return "Guest is required";
+    if (!booking.roomId) return "Room is required";
+    if (!booking.hotelId) return "Hotel is required";
     if (!booking.guestName.trim()) return "Guest name is required";
     if (!booking.roomNumber.trim()) return "Room number is required";
     if (!booking.checkIn) return "Check-in date is required";
@@ -249,13 +191,13 @@ const [bookings, setBookings] = useState<Booking[]>([
       }
     }
     if (booking.paymentStatus === "paid" && booking.totalAmount === 0) return "Paid bookings must have a total amount greater than zero";
-   // if (booking.discount && booking.discount < 0) return "Discount cannot be negative";
-   // if (booking.discount && booking.discount > booking.totalAmount) return "Discount cannot exceed total amount";
+    // if (booking.discount && booking.discount < 0) return "Discount cannot be negative";
+    // if (booking.discount && booking.discount > booking.totalAmount) return "Discount cannot exceed total amount";
     if (booking.source && !["walk_in", "online", "phone"].includes(booking.source)) return "Invalid booking source";
     if (booking.paymentStatus && !["unpaid", "partial", "paid"].includes(booking.paymentStatus)) return "Invalid payment status";
     if (booking.notes && booking.notes.length > 500) return "Notes cannot exceed 500 characters";
     if (booking.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(booking.email)) return "Invalid email format";
-    if (booking.phone && !/^\+?[0-9\s\-()]{7,15}$/.test(booking.phone)) return "Invalid phone number format"; 
+    if (booking.phone && !/^\+?[0-9\s\-()]{7,15}$/.test(booking.phone)) return "Invalid phone number format";
 
 
 
@@ -334,82 +276,156 @@ const [bookings, setBookings] = useState<Booking[]>([
 
 
       <Card>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Booking ID</TableHead>
-              <TableHead>Guest Name</TableHead>
-              <TableHead>Room</TableHead>
-              <TableHead>Check-in</TableHead>
-              <TableHead>Check-out</TableHead>
-              <TableHead>Guests</TableHead>
-              <TableHead>Amount</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredBookings.map((booking) => (
-              <TableRow key={booking.id}>
-                <TableCell>{booking.id}</TableCell>
-                <TableCell>{booking.guestName}</TableCell>
-                <TableCell>{booking.roomNumber}</TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-neutral-400" />
-                    {booking.checkIn}
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-neutral-400" />
-                    {booking.checkOut}
-                  </div>
-                </TableCell>
-                <TableCell>{booking.guests}</TableCell>
-                <TableCell>${booking.totalAmount}</TableCell>
-                <TableCell>
-                  <Badge variant={getStatusVariant(booking.status)}>
-                    {booking.status}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleView(booking)}
-                    className="p-2"
-                    title="View Details"
-                  >
-                    <Eye className="w-5 h-5" />
-                  </Button>
-
-
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setSelectedBooking(booking);
-                      setMode("edit");
-                      setOpen(true);
-                    }}
-                  >
-                    <Pencil className="w-5 h-5" />
-                  </Button>
-
-
-                  <Button variant="ghost" size="sm" onClick={() => handleDelete(booking)} className="p-2 hover:bg-red-50" title="Delete">
-                    <Trash2 className="w-5 h-5 text-red-600" />
-                  </Button>
-
-                </TableCell>
+        {filteredBookings.length === 0 ? (
+          <div className="p-8 text-center text-neutral-500 text-lg">
+            <Calendar className="w-12 h-12 mx-auto mb-4" />
+            No bookings found.
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Booking ID</TableHead>
+                <TableHead>Guest Name</TableHead>
+                <TableHead>Room</TableHead>
+                <TableHead>Check-in</TableHead>
+                <TableHead>Check-out</TableHead>
+                <TableHead>Guests</TableHead>
+                <TableHead>Amount</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Actions</TableHead>
               </TableRow>
-            ))}
+            </TableHeader>
+
+            <TableBody>
+              {filteredBookings.map((booking) => (
+                <TableRow key={booking.id}>
+                  <TableCell>{booking.id}</TableCell>
+                  <TableCell>{booking.guestName}</TableCell>
+                  <TableCell>{booking.roomNumber}</TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-neutral-400" />
+                      {booking.checkIn}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-neutral-400" />
+                      {booking.checkOut}
+                    </div>
+                  </TableCell>
+                  <TableCell>{booking.guests}</TableCell>
+                  <TableCell>£{booking.totalAmount}</TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <Badge variant={getStatusVariant(booking.status)}>
+                        {booking.status}
+                      </Badge>
+                      {/* {booking.status === 'pending' && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="ml-2"
+                          onClick={() => {alert('Pay clicked!') }}
+                        >
+                          Pay
+                        </Button>
+                      )} */}
+
+                      {booking.status === 'pending' && booking.source === 'phone' && booking.paymentStatus !== 'paid' && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="ml-2"
+                          onClick={async () => {
+                            try {
+                              const checkoutUrl = await bookingService.payBooking(Number(booking.id));
+                              if (checkoutUrl) {
+                                window.location.href = checkoutUrl;
+                              }
+                            } catch (error) {
+                              console.error(error);
+                              alert("Failed to start payment");
+                            }
+                          }}
+                        >
+                          Pay
+                        </Button>
+                      )}
+                      {/* {booking.status === 'confirmed' && booking.roomStatus === 'reserved' && (
+                        <Button
+                          size="sm"
+                          variant="default"
+                          className="ml-2"
+                          onClick={() => { alert('Check In clicked!') }}
+                        >
+                          Check In
+                        </Button>
+                      )} */}
+
+                      {booking.status === 'confirmed' && booking.roomStatus === 'reserved' && (
+                        <Button
+                          size="sm"
+                          variant="default"
+                          className="ml-2"
+                          onClick={async () => {
+                            try {
+                              await bookingService.checkIn(Number(booking.id));
+                              alert("Check-in completed successfully");
+                              window.location.reload();
+                            } catch (error) {
+                              console.error(error);
+                              alert("Failed to check in");
+                            }
+                          }}
+                        >
+                          Check In
+                        </Button>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleView(booking)}
+                      className="p-2"
+                      title="View Details"
+                    >
+                      <Eye className="w-5 h-5" />
+                    </Button>
 
 
-          </TableBody>
-        </Table>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setSelectedBooking(booking);
+                        setMode("edit");
+                        setOpen(true);
+                      }}
+
+                    >
+                      <Pencil className="w-5 h-5" />
+                    </Button>
+
+
+                    <Button variant="ghost" size="sm" onClick={() => handleDelete(booking)} className="p-2 hover:bg-red-50" title="Delete">
+                      <Trash2 className="w-5 h-5 text-red-600" />
+                    </Button>
+
+                  </TableCell>
+
+                </TableRow>
+
+              ))}
+
+
+            </TableBody>
+          </Table>
+        )}
       </Card>
 
 
@@ -426,226 +442,282 @@ const [bookings, setBookings] = useState<Booking[]>([
 
           {(mode === "view" || mode === "edit") && selectedBooking && (
 
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label>Guest Name</Label>
-                    <Input
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label>Guest Name</Label>
+                <Input disabled value={selectedBooking.guestName} />
+
+                {/* <Input
+                  disabled={isReadOnly}
+                  value={selectedBooking.guestName}
+                  onChange={(e) => setSelectedBooking({ ...selectedBooking, guestName: e.target.value })}
+                /> */}
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Email</Label>
+                  <Input disabled value={selectedBooking.email} />
+
+                  {/* <Input
                     disabled={isReadOnly}
-                      value={selectedBooking.guestName}
-                      onChange={(e) => setSelectedBooking({ ...selectedBooking, guestName: e.target.value })}
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label>Email</Label>
-                      <Input
-                      disabled={isReadOnly}
-                        type="email"
-                        value={selectedBooking.email || ""}
-                        onChange={(e) => setSelectedBooking({ ...selectedBooking, email: e.target.value })}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Phone</Label>
-                      <Input
-                      disabled={isReadOnly}
-                        value={selectedBooking.phone || ""}
-                        onChange={(e) => setSelectedBooking({ ...selectedBooking, phone: e.target.value })}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Room Number</Label>
-                    <Input
+                    type="email"
+                    value={selectedBooking.email || ""}
+                    onChange={(e) => setSelectedBooking({ ...selectedBooking, email: e.target.value })}
+                  /> */}
+                </div>
+                <div className="space-y-2">
+                  <Label>Phone</Label>
+                  <Input disabled value={selectedBooking.phone} />
+                  {/* <Input
                     disabled={isReadOnly}
-                      value={selectedBooking.roomNumber}
-                      onChange={(e) => setSelectedBooking({ ...selectedBooking, roomNumber: e.target.value })}
-                    />
-                  </div>
+                    value={selectedBooking.phone || ""}
+                    onChange={(e) => setSelectedBooking({ ...selectedBooking, phone: e.target.value })}
+                  /> */}
+                </div>
+              </div>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label>Check-in</Label>
-                      <Input
-                      disabled={isReadOnly}
-                        type="date"
-                        value={selectedBooking.checkIn}
-                        onChange={(e) => setSelectedBooking({ ...selectedBooking, checkIn: e.target.value })}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Check-out</Label>
-                      <Input
-                      disabled={isReadOnly}
-                        type="date"
-                        value={selectedBooking.checkOut}
-                        onChange={(e) => setSelectedBooking({ ...selectedBooking, checkOut: e.target.value })}
-                      />
-                    </div>
-                  </div>
+              <div className="space-y-2">
+                <Label>Room Number</Label>
+                <Input disabled value={selectedBooking.roomNumber} />
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label>Guests</Label>
-                      <Input
-                      disabled={isReadOnly}
-                        type="number"
-                        min={1}
-                        value={selectedBooking.guests}
-                        onChange={(e) =>
-                          setSelectedBooking({ ...selectedBooking, guests: Number(e.target.value || 0) })
-                        }
-                      />
-                    </div>
+                {/* <Input
+                  disabled={isReadOnly}
+                  value={selectedBooking.roomNumber}
+                  onChange={(e) => setSelectedBooking({ ...selectedBooking, roomNumber: e.target.value })}
+                /> */}
+              </div>
 
-                    <div className="space-y-2">
-                      <Label>Status</Label>
-                      <Select
-                      disabled={isReadOnly}
-                        value={selectedBooking.status}
-                        onValueChange={(val) =>
-                          setSelectedBooking({ ...selectedBooking, status: val as BookingStatus })
-                        }
-                      >
-
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select status" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="pending">Pending</SelectItem>
-                          <SelectItem value="confirmed">Confirmed</SelectItem>
-                          <SelectItem value="checked_in">Checked-in</SelectItem>
-                          <SelectItem value="checked_out">Checked-out</SelectItem>
-                          <SelectItem value="cancelled">Cancelled</SelectItem>
-                          <SelectItem value="no_show">No-show</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label>Source</Label>
-                      <Select
-                      disabled={isReadOnly}
-                        value={selectedBooking.source || "walk_in"}
-                        onValueChange={(val) => setSelectedBooking({ ...selectedBooking, source: val })}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="walk_in">Walk-in</SelectItem>
-                          <SelectItem value="online">Online</SelectItem>
-                          <SelectItem value="phone">Phone</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label>Payment</Label>
-                      <Select
-                      disabled={isReadOnly}
-                        value={selectedBooking.paymentStatus || "unpaid"}
-                        onValueChange={(val) => setSelectedBooking({ ...selectedBooking, paymentStatus: val })}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="unpaid">Unpaid</SelectItem>
-                          <SelectItem value="partial">Partial</SelectItem>
-                          <SelectItem value="paid">Paid</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label>Discount</Label>
-                      <Input
-                      disabled={isReadOnly}
-                        type="number"
-                        min={0}
-                        value={selectedBooking.discount || 0}
-                        onChange={(e) =>
-                          setSelectedBooking({ ...selectedBooking, discount: Number(e.target.value || 0) })
-                        }
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label>Total Amount</Label>
-                      <Input
-                      disabled={isReadOnly}
-                        type="number"
-                        min={0}
-                        value={selectedBooking.totalAmount}
-                        onChange={(e) =>
-                          setSelectedBooking({ ...selectedBooking, totalAmount: Number(e.target.value || 0) })
-                        }
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Notes</Label>
-                    <Input
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Check-in</Label>
+                  <Input
                     disabled={isReadOnly}
-                      value={selectedBooking.notes || ""}
-                      onChange={(e) => setSelectedBooking({ ...selectedBooking, notes: e.target.value })}
-                      placeholder="Special requests / internal notes..."
-                    />
-                  </div>
+                    type="date"
+                    value={selectedBooking.checkIn}
+                    onChange={(e) => setSelectedBooking({ ...selectedBooking, checkIn: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Check-out</Label>
+                  <Input
+                    disabled={isReadOnly}
+                    type="date"
+                    value={selectedBooking.checkOut}
+                    onChange={(e) => setSelectedBooking({ ...selectedBooking, checkOut: e.target.value })}
+                  />
+                </div>
+              </div>
 
-                  <div className="flex justify-end gap-2 pt-2">
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        setMode("view");
-                        setOpen(false);
-                      }}
-                    >
-                      Cancel
-                    </Button>
-                    {/* <Button
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Guests</Label>
+                  <Input
+                    disabled={isReadOnly}
+                    type="number"
+                    min={1}
+                    value={selectedBooking.guests}
+                    onChange={(e) =>
+                      setSelectedBooking({ ...selectedBooking, guests: Number(e.target.value || 0) })
+                    }
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Status</Label>
+                  <Select
+                    disabled={isReadOnly}
+                    value={selectedBooking.status}
+                    onValueChange={(val) =>
+                      setSelectedBooking({ ...selectedBooking, status: val as BookingStatus })
+                    }
+                  >
+
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="pending">Pending</SelectItem>
+                      <SelectItem value="confirmed">Confirmed</SelectItem>
+                      <SelectItem value="checked_in">Checked-in</SelectItem>
+                      <SelectItem value="checked_out">Checked-out</SelectItem>
+                      <SelectItem value="cancelled">Cancelled</SelectItem>
+                      <SelectItem value="no_show">No-show</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Source</Label>
+                  <Select
+                    disabled={isReadOnly}
+                    value={selectedBooking.source || "walk_in"}
+                    onValueChange={(val) => setSelectedBooking({ ...selectedBooking, source: val })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="walk_in">Walk-in</SelectItem>
+                      <SelectItem value="online">Online</SelectItem>
+                      <SelectItem value="phone">Phone</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Payment</Label>
+                  <Select
+                    disabled={isReadOnly}
+                    value={selectedBooking.paymentStatus || "unpaid"}
+                    onValueChange={(val) => setSelectedBooking({ ...selectedBooking, paymentStatus: val })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="unpaid">Unpaid</SelectItem>
+                      <SelectItem value="partial">Partial</SelectItem>
+                      <SelectItem value="paid">Paid</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Discount</Label>
+                  <Input
+                    disabled={isReadOnly}
+                    type="number"
+                    min={0}
+                    value={selectedBooking.discount || 0}
+                    onChange={(e) =>
+                      setSelectedBooking({ ...selectedBooking, discount: Number(e.target.value || 0) })
+                    }
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Total Amount</Label>
+                  <Input
+                    disabled={isReadOnly}
+                    type="number"
+                    min={0}
+                    value={selectedBooking.totalAmount}
+                    onChange={(e) =>
+                      setSelectedBooking({ ...selectedBooking, totalAmount: Number(e.target.value || 0) })
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Notes</Label>
+                <Input
+                  disabled={isReadOnly}
+                  value={selectedBooking.notes || ""}
+                  onChange={(e) => setSelectedBooking({ ...selectedBooking, notes: e.target.value })}
+                  placeholder="Special requests / internal notes..."
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setMode("view");
+                    setOpen(false);
+                  }}
+                >
+                  Cancel
+                </Button>
+                {/* <Button
                       onClick={() => {
                         // TODO: save (backend/state)
                         setMode("view");
                         setOpen(false);
                       }}
                     > */}
-                    {!isReadOnly && (
-                      <Button
-                      onClick={() => {
-                        if (!selectedBooking) return;
+                {!isReadOnly && (
+                  <Button
+                    onClick={async () => {
+                      if (!selectedBooking) return;
 
-                        const error = validateBooking(selectedBooking);
-                        if (error) {
-                          alert(error);
-                          return;
-                        }
+                      const err = validateBooking(selectedBooking);
+                      if (err) return alert(err);
 
-                        setBookings(prev =>
-                         prev.map(b => (b.id === selectedBooking.id ? selectedBooking : b))
-                        );
+                      try {
+                        const dto = mapUiToDto(selectedBooking);
 
-                         setBookingModalOpen(false);
-                      }}
-                    >
-                      Save
-                    </Button>
-                    )}
+                        console.log("selectedBooking before update:", selectedBooking);
+                        console.log("payload being sent:", dto);   // ✅ هذا السطر المهم
 
-                    
-                  </div>
-                </div>
-              )}
-            
-          
+                        await bookingService.update(Number(selectedBooking.id), dto);
+
+
+                        const [data, roomsData] = await Promise.all([bookingService.getAll(), roomService.getAll()]);
+                        const ui = data.map((b: any) => {
+                          const guestId = b.guest?.id ?? b.guestId;
+                          const roomId = b.room?.id ?? b.roomId;
+                          const room = roomsData.find((r: any) => r.id === Number(roomId) || String(r.id) === String(roomId));
+
+                          return {
+                            id: String(b.id),
+                            guestId,
+                            roomId,
+                            hotelId: b.hotel?.id ?? b.hotelId,
+
+                            guestName: b.guest?.fullName ?? b.guestName ?? "",
+                            email: b.guest?.email ?? "",
+                            phone: b.guest?.phone ?? "",
+                            roomNumber: b.room?.roomNumber ?? b.roomNumber ?? "",
+
+                            // guestName: String(b.guestId),
+                            // roomNumber: String(b.roomId),
+                            checkIn: b.checkInDate,
+                            checkOut: b.checkOutDate,
+                            guests: b.numberOfGuests,
+                            status: (b.status ?? "PENDING").toLowerCase() as any,
+                            source: b.source?.toLowerCase() as any,
+                            paymentStatus:
+                              b.paymentStatus === "PARTIALLY_PAID"
+                                ? "partial"
+                                : b.paymentStatus?.toLowerCase() as any,
+                            discount: b.discount ?? 0,
+                            totalAmount: Number(b.totalAmount ?? 0),
+                            notes: b.notes ?? "",
+                            roomStatus: String(room?.status ?? b.roomStatus ?? b.room?.status ?? "").toLowerCase(),
+                          };
+                        });
+                        setBookings(ui);
+
+                        setOpen(false);
+                      }
+                      // catch (e: any) {
+                      //   alert(e?.response?.data?.message ?? "Update failed");
+                      // }
+                      catch (e: any) {
+                        console.log(e?.response?.data);
+                        alert(e?.response?.data?.message ?? "Update failed");
+                      }
+
+                    }}
+                  >
+                    Save
+                  </Button>
+
+
+                )}
+
+
+              </div>
+            </div>
+          )}
+
+
         </DialogContent>
       </Dialog>
 
@@ -667,24 +739,31 @@ const [bookings, setBookings] = useState<Booking[]>([
             <Button variant="outline" onClick={() => setDeleteOpen(false)}>
               Cancel
             </Button>
-            <Button variant="destructive">
+            {/* <Button variant="destructive">
+              Delete
+            </Button> */}
+
+            <Button
+              variant="destructive"
+              onClick={async () => {
+                if (!selectedBooking) return;
+
+                try {
+                  await bookingService.remove(Number(selectedBooking.id));
+                  setBookings((prev) => prev.filter((b) => b.id !== selectedBooking.id));
+                  setDeleteOpen(false);
+                } catch (e: any) {
+                  alert(e?.response?.data?.message ?? "Delete failed");
+                }
+              }}
+            >
               Delete
             </Button>
+
           </div>
         </DialogContent>
       </Dialog>
     </div>
 
   );
-
-
-  // helper صغير (حطه فوق/تحت نفس الملف)
-  function Row({ label, value }: { label: string; value: string }) {
-    return (
-      <div className="flex justify-between gap-4">
-        <span className="text-neutral-500">{label}</span>
-        <span className="text-right">{value}</span>
-      </div>
-    );
-  }
 }
