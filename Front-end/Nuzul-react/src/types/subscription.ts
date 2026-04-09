@@ -1,15 +1,15 @@
 export interface Subscription {
-  id: string;
-  planName: string;
-  type: 'basic' | 'professional' | 'enterprise';
+  id: number;
+  hotelId: number;
+  plan: 'STARTER' | 'PROFESSIONAL' | 'ENTERPRISE';
+  status: 'TRIAL' | 'ACTIVE' | 'EXPIRED' | 'CANCELLED';
+  billingCycle: 'MONTHLY' | 'YEARLY';
   price: number;
-  features: string[];
-  duration: number; // in days
-  status: 'active' | 'inactive' | 'cancelled';
   startDate: string;
-  endDate?: string;
+  endDate: string;
+  nextBillingDate?: string;
+  trialDaysRemaining: number;
 }
-
+ 
 export type SubscriptionPayload = Omit<Subscription, 'id'>;
-export type SubscriptionType = Subscription["type"];
 export type SubscriptionStatus = Subscription["status"];

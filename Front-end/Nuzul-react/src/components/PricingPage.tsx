@@ -22,6 +22,7 @@ interface PricingPageProps {
 }
 
 export function PricingPage({ onPricing }: PricingPageProps) {
+  const currency = localStorage.getItem('currency') || 'SAR';
   const navigate = useNavigate();
 
   const [openFaqIndex, setOpenFaqIndex] = useState<
@@ -35,14 +36,14 @@ export function PricingPage({ onPricing }: PricingPageProps) {
       name: "Starter",
       roomRange: "Up to 20 Rooms",
       price: "199–299",
-      priceDetail: "£ / month",
+      priceDetail: `${currency} / month`,
       isCustom: false,
     },
     {
       name: "Professional",
       roomRange: "21–50 Rooms",
       price: "399–599",
-      priceDetail: "£ / month",
+      priceDetail: `${currency} / month`,
       isCustom: false,
       highlighted: true,
     },

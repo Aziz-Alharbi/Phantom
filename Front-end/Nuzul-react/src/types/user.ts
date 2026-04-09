@@ -1,5 +1,7 @@
 export interface User {
   id: string;
+  firstName: string;
+  lastName: string;
   name: string;
   email: string;
   phone?: string;
@@ -9,6 +11,6 @@ export interface User {
   lastLogin?: string;
 }
 
-export type UserPayload = Omit<User, 'id'>;
+export type UserPayload = Omit<User, 'id'> & { password?: string };
 export type UserRole = User["role"];
 export type UserStatus = User["status"];

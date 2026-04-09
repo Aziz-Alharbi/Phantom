@@ -13,7 +13,11 @@ import {
   Edit,
   User,
   MapPin,
-  Ticket
+  Ticket,
+  Eye,
+  Building2,
+  Calendar,
+  Info
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -58,9 +62,10 @@ interface TaskRequest {
   status: TaskStatus;
   location: string;
   assignedTo: string;
+  contractId?: number;
   reportedBy: string;
-  // createdAt: string;
-  // updatedAt: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export const Tasks = () => {
@@ -71,16 +76,20 @@ export const Tasks = () => {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [priorityFilter, setPriorityFilter] = useState<string>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [staffFilter, setStaffFilter] = useState<string>('all');
+  const [contractFilter, setContractFilter] = useState<string>('all');
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
   const [requestToDelete, setRequestToDelete] = useState<TaskRequest | null>(null);
   const [requestToEdit, setRequestToEdit] = useState<TaskRequest | null>(null);
+  const [requestToView, setRequestToView] = useState<TaskRequest | null>(null);
 
   // Form state
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    category: 'plumbing' as TaskCategory,
+    category: 'PLUMBING' as TaskCategory,
     priority: 'MEDIUM' as TaskPriority,
     location: '',
     assignedTo: 'unassigned',
@@ -94,10 +103,20 @@ export const Tasks = () => {
   // Contracts for assignment
   const [contracts, setContracts] = useState<import('../types/contract.ts').Contract[]>([]);
 
-  // fetchTasks is now the only place that fetches tasks from the API
+  // fetchTasks now uses backend filtering
   const fetchTasks = () => {
     setLoading(true);
-    tasksService.getAll()
+    const hotelId = Number(localStorage.getItem("hotelId")) || 1;
+    
+    const params: any = { hotelId };
+    if (statusFilter !== 'all') params.status = statusFilter;
+    if (priorityFilter !== 'all') params.priority = priorityFilter;
+    if (categoryFilter !== 'all') params.category = categoryFilter;
+    if (staffFilter !== 'all' && staffFilter !== 'unassigned') params.assignedTo = Number(staffFilter);
+    if (staffFilter === 'unassigned') params.assignedTo = null; // backend handling of null needed?
+    if (contractFilter !== 'all') params.contractId = Number(contractFilter);
+
+    tasksService.getFiltered(params)
       .then((data: tasks[]) => {
         setRequests(data.map(m => {
           const statusMap: Record<string, TaskStatus> = {
@@ -108,11 +127,13 @@ export const Tasks = () => {
           };
           return {
             ...m,
-            category: m.category || 'other',
-            reportedBy: m.reportedBy || 'system',
+            category: m.category || 'OTHER',
+            reportedBy: m.reportedBy || 'System',
             status: statusMap[m.status as keyof typeof statusMap] || 'PENDING',
-            assignedTo: m.assignedTo ? String(m.assignedTo) : 'unassigned'
-          };
+            assignedTo: m.assignedTo ? String(m.assignedTo) : 'unassigned',
+            createdAt: m.createdAt,
+            updatedAt: m.updatedAt
+          } as TaskRequest;
         }));
         setError("");
       })
@@ -124,27 +145,28 @@ export const Tasks = () => {
       });
   };
 
-    useEffect(() => {
-    fetchTasks();
-  }, []);
+  // Initial fetch
   useEffect(() => {
     // Fetch staff accounts and contracts for assignment
-    const ownerId = 1;
-    import('../services/staffAccountService.ts').then(({ default: staffAccountService }) => {
-      staffAccountService.getAll(ownerId).then(setStaffAccounts).catch(() => setStaffAccounts([]));
-    });
+    const hotelId = Number(localStorage.getItem("hotelId"));
+    if (hotelId) {
+      import('../services/staffAccountService.ts').then(({ default: staffAccountService }) => {
+        staffAccountService.getByHotel(hotelId).then(setStaffAccounts).catch(() => setStaffAccounts([]));
+      });
 
-    import('../services/contractService.ts').then(({ default: contractService }) => {
-      contractService.getAll().then(data => {
-        // the endpoint `/contract/getAll` sometimes returns wrapped data or straight array
-        setContracts(Array.isArray(data) ? data : (data as any)?.data || (data as any)?.content || []);
-      }).catch(() => setContracts([]));
-    });
+      import('../services/contractService.ts').then(({ default: contractService }) => {
+        contractService.getByHotel(hotelId).then(data => {
+          setContracts(Array.isArray(data) ? data : (data as any)?.data || (data as any)?.content || []);
+        }).catch(() => setContracts([]));
+      });
+    }
   }, []);
 
+  // Fetch tasks when filters change
   useEffect(() => {
     fetchTasks();
-  }, []);
+  }, [statusFilter, priorityFilter, categoryFilter, staffFilter, contractFilter]);
+
 
 
   if (loading) {
@@ -187,20 +209,21 @@ export const Tasks = () => {
       return;
     }
     try {
-      const payload: TaskPayload = {
+      const payload: any = {
         title: formData.title,
         description: formData.description,
         category: formData.category,
         priority: formData.priority,
         status: 'PENDING',
         location: formData.location,
-        assignedTo: formData.assignedTo === 'unassigned'
-          ? undefined
-          : formData.assignedTo.startsWith('contract_')
-            ? Number(formData.assignedTo.split('_')[1])
-            : Number(formData.assignedTo),
-        reportedBy: formData.reportedBy || 'System',
-        hotelId: 1, // Replace with actual hotelId if available
+        assignedTo: formData.assignedTo !== 'unassigned' && !formData.assignedTo.startsWith('contract_')
+          ? Number(formData.assignedTo)
+          : undefined,
+        contractId: formData.assignedTo.startsWith('contract_')
+          ? Number(formData.assignedTo.split('_')[1])
+          : undefined,
+        reportedBy: formData.reportedBy,
+        hotelId: Number(localStorage.getItem("hotelId")) || 1,
       };
       await tasksService.create(payload);
       toast.success(`Task "${formData.title}" created successfully`);
@@ -218,20 +241,21 @@ export const Tasks = () => {
       return;
     }
     try {
-      const payload: Partial<TaskPayload> = {
+      const payload: any = {
         title: formData.title,
         description: formData.description,
         category: formData.category,
         priority: formData.priority,
         status: formData.status,
         location: formData.location,
-        assignedTo: formData.assignedTo === 'unassigned' 
-          ? undefined 
-          : formData.assignedTo.startsWith('contract_')
-            ? Number(formData.assignedTo.split('_')[1])
-            : Number(formData.assignedTo),
-        reportedBy: formData.reportedBy || 'System',
-        hotelId: 1, // Replace with actual hotelId if available
+        assignedTo: formData.assignedTo !== 'unassigned' && !formData.assignedTo.startsWith('contract_')
+          ? Number(formData.assignedTo)
+          : undefined,
+        contractId: formData.assignedTo.startsWith('contract_')
+          ? Number(formData.assignedTo.split('_')[1])
+          : undefined,
+        reportedBy: formData.reportedBy,
+        hotelId: Number(localStorage.getItem("hotelId")) || 1,
       };
       console.log('Update payload:', payload);
       const response = await tasksService.update(requestToEdit.id, payload);
@@ -282,13 +306,14 @@ export const Tasks = () => {
     });
     setIsEditDialogOpen(true);
   };
+  
+  const handleViewDetails = (request: TaskRequest) => {
+    setRequestToView(request);
+    setIsViewDialogOpen(true);
+  };
 
-  const filteredRequests = requests.filter(request => {
-    const matchesStatus = statusFilter === 'all' || request.status === statusFilter;
-    const matchesPriority = priorityFilter === 'all' || request.priority === priorityFilter;
-    const matchesCategory = categoryFilter === 'all' || request.category === categoryFilter;
-    return matchesStatus && matchesPriority && matchesCategory;
-  });
+  // With backend filtering, filteredRequests is just the requests we fetched
+  const filteredRequests = requests;
 
   const totalRequests = requests.length;
   const pendingRequests = requests.filter(r => r.status === 'PENDING').length;
@@ -408,7 +433,7 @@ export const Tasks = () => {
               </div>
 
               <div className="space-y-2">
-                  <Label htmlFor="reportedBy">Reported By</Label>
+                  <Label htmlFor="reportedBy">Reported By (Optional)</Label>
                   <Input 
                     id="reportedBy" 
                     placeholder="Your name" 
@@ -518,7 +543,7 @@ export const Tasks = () => {
       <Card className="p-4">
         <div className="flex items-center gap-4">
           <Filter className="w-5 h-5 text-neutral-600" />
-          <div className="flex-1 grid grid-cols-3 gap-4">
+          <div className="flex-1 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
             <div>
               <label className="text-neutral-600 mb-2 block">Status</label>
               <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -551,20 +576,54 @@ export const Tasks = () => {
             </div>
             <div>
               <label className="text-neutral-600 mb-2 block">Category</label>
-              <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                  <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="All Categories" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Categories</SelectItem>
+                      <SelectItem value="PLUMBING">PLUMBING</SelectItem>
+                      <SelectItem value="ELECTRICAL">ELECTRICAL</SelectItem>
+                      <SelectItem value="HVAC">HVAC</SelectItem>
+                      <SelectItem value="CARPENTRY">CARPENTRY</SelectItem>
+                      <SelectItem value="CLEANING">CLEANING</SelectItem>
+                      <SelectItem value="APPLIANCE">APPLIANCE</SelectItem>
+                      <SelectItem value="STRUCTURAL">STRUCTURAL</SelectItem>
+                      <SelectItem value="FURNITURE">FURNITURE</SelectItem>
+                      <SelectItem value="OTHER">OTHER</SelectItem>
+                    </SelectContent>
+                  </Select>
+            </div>
+            <div>
+              <label className="text-neutral-600 mb-2 block">Staff</label>
+              <Select value={staffFilter} onValueChange={setStaffFilter}>
                 <SelectTrigger>
-                  <SelectValue placeholder="All Categories" />
+                  <SelectValue placeholder="All Staff" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Categories</SelectItem>
-                  <SelectItem value="PLUMBING">PLUMBING</SelectItem>
-                  <SelectItem value="ELECTRICAL">ELECTRICAL</SelectItem>
-                  <SelectItem value="Hvac">Hvac</SelectItem>
-                  <SelectItem value="CARPENTRY">CARPENTRY</SelectItem>
-                  <SelectItem value="CLEANING">CLEANING</SelectItem>
-                  <SelectItem value="APPLIANCE">APPLIANCE</SelectItem>
-                  <SelectItem value="structural">Structural</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
+                  <SelectItem value="all">All Staff</SelectItem>
+                  <SelectItem value="unassigned">Unassigned</SelectItem>
+                  {staffAccounts.map((staff) => (
+                    <SelectItem key={`filter-staff-${staff.id}`} value={String(staff.id)}>
+                      {staff.firstName} {staff.lastName}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="text-neutral-600 mb-2 block">Contract</label>
+              <Select value={contractFilter} onValueChange={setContractFilter}>
+                <SelectTrigger>
+                  <SelectValue placeholder="All Contracts" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Contracts</SelectItem>
+                  {contracts.map((contract) => (
+                    <SelectItem key={`filter-contract-${contract.id}`} value={String(contract.id)}>
+                      {contract.vendorName}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -596,12 +655,15 @@ export const Tasks = () => {
                   <div className="flex items-center gap-1">
                     <User className="w-4 h-4" />
                     <span>Assigned: {(() => {
-                      if (request.assignedTo === 'unassigned') return 'Unassigned';
-                      const staff = staffAccounts.find(s => String(s.id) === request.assignedTo);
-                      if (staff) return `${staff.firstName} ${staff.lastName}`;
-                      const contract = contracts.find(c => String(c.id) === request.assignedTo);
-                      if (contract) return `${contract.vendorName} (Contract)`;
-                      return request.assignedTo;
+                      if (request.assignedTo !== 'unassigned') {
+                        const staff = staffAccounts.find(s => String(s.id) === request.assignedTo);
+                        if (staff) return `${staff.firstName} ${staff.lastName}`;
+                      }
+                      if (request.contractId) {
+                        const contract = contracts.find(c => Number(c.id) === Number(request.contractId));
+                        if (contract) return `${contract.vendorName} (Contract)`;
+                      }
+                      return 'Unassigned';
                     })()}</span>
                   </div>
                   {/* <div className="flex items-center gap-1">
@@ -612,6 +674,13 @@ export const Tasks = () => {
               </div>
               <div className="flex items-center gap-2 ml-4">
                 {/* Status select moved to edit dialog only */}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => handleViewDetails(request)}
+                >
+                  <Eye className="w-4 h-4" />
+                </Button>
                 <Button
                   size="sm"
                   variant="ghost"
@@ -774,7 +843,7 @@ export const Tasks = () => {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-reportedBy">Reported By</Label>
+                <Label htmlFor="edit-reportedBy">Reported By (Optional)</Label>
                 <Input 
                   id="edit-reportedBy" 
                   placeholder="Reporter name" 
@@ -814,6 +883,148 @@ export const Tasks = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* View Details Dialog */}
+      <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-xl">
+              <Ticket className="w-6 h-6 text-[#0F2A44]" />
+              Task Details
+            </DialogTitle>
+            <DialogDescription>
+              Detailed information about task #{requestToView?.id}
+            </DialogDescription>
+          </DialogHeader>
+
+          {requestToView && (
+            <div className="grid gap-6 py-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-neutral-500">Title</p>
+                  <p className="text-lg font-semibold text-neutral-900">{requestToView.title}</p>
+                </div>
+                <div className="flex justify-end items-start gap-2">
+                  <Badge className={getStatusColor(requestToView.status)}>
+                    {requestToView.status.replace('_', ' ')}
+                  </Badge>
+                  <Badge variant="outline" className={getPriorityColor(requestToView.priority)}>
+                    {requestToView.priority}
+                  </Badge>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-neutral-500">Description</p>
+                <p className="text-neutral-700 bg-neutral-50 p-3 rounded-lg border border-neutral-100">
+                  {requestToView.description}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-neutral-500">
+                    <Filter className="w-4 h-4" />
+                    <span className="text-sm font-medium">Category</span>
+                  </div>
+                  <p className="text-neutral-900">{requestToView.category}</p>
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-neutral-500">
+                    <MapPin className="w-4 h-4" />
+                    <span className="text-sm font-medium">Location</span>
+                  </div>
+                  <p className="text-neutral-900">{requestToView.location}</p>
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-neutral-500">
+                    <User className="w-4 h-4" />
+                    <span className="text-sm font-medium">Reported By</span>
+                  </div>
+                  <p className="text-neutral-900">{requestToView.reportedBy || 'System'}</p>
+                </div>
+              </div>
+
+              <div className="border-t border-neutral-100 pt-6">
+                <div className="flex items-center gap-2 mb-4">
+                  <Info className="w-5 h-5 text-[#0F2A44]" />
+                  <h4 className="font-semibold text-neutral-900">Assignment Details</h4>
+                </div>
+                
+                <div className="bg-[#0F2A44]/5 p-4 rounded-xl border border-[#0F2A44]/10">
+                  {(() => {
+                    const staff = staffAccounts.find(s => String(s.id) === requestToView.assignedTo);
+                    const contract = requestToView.contractId ? contracts.find(c => Number(c.id) === Number(requestToView.contractId)) : null;
+
+                    if (staff) {
+                      return (
+                        <div className="flex items-center gap-4">
+                          <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center border border-[#0F2A44]/10 shadow-sm text-2xl">
+                            {staff.firstName.charAt(0)}
+                          </div>
+                          <div>
+                            <p className="font-semibold text-[#0F2A44]">{staff.firstName} {staff.lastName}</p>
+                            <p className="text-sm text-neutral-600">Assigned Staff Member</p>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    if (contract) {
+                      return (
+                        <div className="flex items-center gap-4">
+                          <div className="w-12 h-12 rounded-lg bg-white flex items-center justify-center border border-[#0F2A44]/10 shadow-sm">
+                            <Building2 className="w-6 h-6 text-[#0F2A44]" />
+                          </div>
+                          <div>
+                            <p className="font-semibold text-[#0F2A44]">{contract.vendorName}</p>
+                            <p className="text-sm text-neutral-600">External Vendor (Contract)</p>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div className="flex items-center gap-4 text-neutral-500">
+                        <AlertCircle className="w-6 h-6" />
+                        <div>
+                          <p className="font-semibold">Unassigned</p>
+                          <p className="text-sm">No staff or vendor has been assigned yet.</p>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              </div>
+
+              {(requestToView.createdAt || requestToView.updatedAt) && (
+                <div className="flex items-center gap-4 pt-4 border-t border-neutral-100 text-xs text-neutral-500">
+                  {requestToView.createdAt && (
+                    <div className="flex items-center gap-1">
+                      <Calendar className="w-3 h-3" />
+                      <span>Created: {new Date(requestToView.createdAt).toLocaleString()}</span>
+                    </div>
+                  )}
+                  {requestToView.updatedAt && (
+                    <div className="flex items-center gap-1">
+                      <Clock className="w-3 h-3" />
+                      <span>Last Updated: {new Date(requestToView.updatedAt).toLocaleString()}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button className="bg-[#0F2A44] hover:bg-[#1a3a5a]" onClick={() => setIsViewDialogOpen(false)}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

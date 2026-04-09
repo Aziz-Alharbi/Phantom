@@ -48,8 +48,6 @@ public class Hotel {
     @OneToMany(mappedBy = "hotel")
     private List<Room> rooms;
 
-    @OneToMany(mappedBy = "hotel")
-    private List<Camera> cameras;
 
     @OneToMany(mappedBy = "hotel")
     private List<Contract> contracts;

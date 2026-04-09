@@ -105,31 +105,56 @@ public class RoomService {
 
 
     public double getOccupancyPercent(LocalDate startDate, LocalDate endDate) {
-        long days = ChronoUnit.DAYS.between(startDate, endDate) + 1;
-        if (days <= 0) return 0.0;
-
         long totalRooms = roomRepository.count();
         if (totalRooms == 0) return 0.0;
 
-        List<Booking> bookings = bookingRepository.findBookingsOverlapping(startDate, endDate);
+        LocalDate periodEndExclusive = endDate.plusDays(1);
+        List<Booking> bookings = bookingRepository.findBookingsOverlapping(startDate, periodEndExclusive);
 
-        long occupiedRoomNights = 0;
-        for (Booking b : bookings) {
-            LocalDate checkIn = b.getCheckInDate().isBefore(startDate) ? startDate : b.getCheckInDate();
-            LocalDate checkOut = b.getCheckOutDate().isAfter(endDate) ? endDate : b.getCheckOutDate();
+        // Rooms occupied or reserved or have a confirmed booking
+        long bookedRoomsCount = bookings.stream()
+                .filter(b -> b.getStatus() == Booking.BookingStatus.CONFIRMED ||
+                             b.getStatus() == Booking.BookingStatus.PENDING ||
+                             b.getStatus() == Booking.BookingStatus.CHECKED_IN)
+                .map(b -> b.getRoom().getId())
+                .distinct()
+                .count();
 
-            long nights = ChronoUnit.DAYS.between(checkIn, checkOut); // checkOut غير محسوب (صح غالبًا)
-            if (nights > 0) occupiedRoomNights += nights;
-        }
-
-        long totalRoomNights = totalRooms * days;
-        return Math.round(((occupiedRoomNights * 100.0) / totalRoomNights) * 100.0) / 100.0;
-              //  (occupiedRoomNights * 100.0) / totalRoomNights;
+        return Math.round(((bookedRoomsCount * 100.0) / totalRooms) * 100.0) / 100.0;
     }
 
 
     public List<Room> getRoomsByStatus(Room.RoomStatus status){
         return roomRepository.findAllByStatus(status);
+    }
+
+    public List<Room> getAvailableRooms(Long hotelId, LocalDate startDate, LocalDate endDate) {
+        // If dates are not provided, return all rooms for the hotel
+        if (startDate == null || endDate == null) {
+            return roomRepository.findAllByHotelId(hotelId);
+        }
+
+        // Get all rooms for this hotel
+        List<Room> allRooms = roomRepository.findAllByHotelId(hotelId);
+
+        // Get overlapping bookings
+        // Overlap if (bookingStart < selectedEnd) and (bookingEnd > selectedStart)
+        List<Booking> overlappingBookings = bookingRepository.findBookingsOverlapping(startDate, endDate);
+
+        // Filter out rooms that have confirmed/pending/checked-in bookings in this period
+        List<Long> occupiedRoomIds = overlappingBookings.stream()
+                .filter(b -> b.getRoom().getHotel().getId().equals(hotelId))
+                .filter(b -> b.getStatus() == Booking.BookingStatus.CONFIRMED ||
+                             b.getStatus() == Booking.BookingStatus.PENDING ||
+                             b.getStatus() == Booking.BookingStatus.CHECKED_IN)
+                .map(b -> b.getRoom().getId())
+                .distinct()
+                .toList();
+
+        return allRooms.stream()
+                .filter(r -> !occupiedRoomIds.contains(r.getId()))
+                .filter(r -> r.getStatus() == Room.RoomStatus.AVAILABLE) // Also respect current room status if needed
+                .toList();
     }
 
 

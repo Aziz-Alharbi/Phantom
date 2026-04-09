@@ -19,18 +19,32 @@ public class NavigationSeeder implements CommandLineRunner {
     public void run(String... args) {
 
 
+        // Rename PAGE_MAINTENANCE to PAGE_TASKS if it exists
+        Navigation maintenance = navigationRepository.findByCode("PAGE_MAINTENANCE");
+        if (maintenance != null) {
+            maintenance.setCode("PAGE_TASKS");
+            maintenance.setDescription("Tasks management page");
+            navigationRepository.save(maintenance);
+        } else {
+            createIfNotExists("PAGE_TASKS", "Tasks management page");
+        }
+
+        // Remove obsolete navigations
+        String[] toDelete = {"PAGE_CAMERA", "PAGE_PRICING", "PAGE_FINANCIAL"};
+        for (String code : toDelete) {
+            Navigation nav = navigationRepository.findByCode(code);
+            if (nav != null) {
+                navigationRepository.delete(nav);
+            }
+        }
+
         createIfNotExists("PAGE_DASHBOARD", "Dashboard page");
         createIfNotExists("PAGE_ROOMS", "Rooms page");
         createIfNotExists("PAGE_BOOKINGS", "Bookings page");
         createIfNotExists("PAGE_GUESTS", "Guests page");
         createIfNotExists("PAGE_CONTRACTS", "Contracts page");
-        createIfNotExists("PAGE_CAMERA", "Cameras page");
-        createIfNotExists("PAGE_MAINTENANCE", "Maintenances page");
-        createIfNotExists("PAGE_PRICING", "Price Management page");
-        createIfNotExists("PAGE_FINANCIAL", "Financial Reports page");
         createIfNotExists("PAGE_STAFF", "Staff management page");
         createIfNotExists("PAGE_SUBSCRIPTION", "Subscription page");
-
     }
 
     private void createIfNotExists(String code, String description) {

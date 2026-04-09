@@ -12,9 +12,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDate;
-import java.util.List;
-
 @RestController
 @RequestMapping("/api/v1/booking")
 @RequiredArgsConstructor
@@ -22,6 +19,7 @@ public class BookingController {
 
     private final BookingService bookingService;
     private final PaymentService paymentService;
+    private final com.example.nuzul.Service.EmailService emailService;
 
     @GetMapping("/get/{id}")
     public ResponseEntity<?> getBooking(@PathVariable Long id ) {
@@ -78,14 +76,17 @@ public class BookingController {
         }
 
         String checkoutUrl = paymentService.createRoomCheckoutSession(booking);
+        emailService.sendPaymentLink(booking.getGuestEmail(), booking.getGuestName(), checkoutUrl);
 
-        return ResponseEntity.ok(checkoutUrl);
+        return ResponseEntity.ok(java.util.Map.of("message", "Payment link sent to email successfully."));
     }
 
     @PostMapping("/pay/{bookingId}")
     public ResponseEntity<?> payExistingBooking(@PathVariable Long bookingId) throws StripeException {
         String checkoutUrl = paymentService.createCheckoutSessionForExistingBooking(bookingId);
-        return ResponseEntity.ok(checkoutUrl);
+        Booking booking = bookingService.getBooking(bookingId);
+        emailService.sendPaymentLink(booking.getGuestEmail(), booking.getGuestName(), checkoutUrl);
+        return ResponseEntity.ok(java.util.Map.of("message", "Payment link sent to email successfully."));
     }
 
 
@@ -95,4 +96,9 @@ public class BookingController {
         return ResponseEntity.ok(new ApiResponse("Check-in completed successfully"));
     }
 
+    @PutMapping("/check-out/{bookingId}")
+    public ResponseEntity<?> checkOutBooking(@PathVariable Long bookingId) {
+        bookingService.checkOutBooking(bookingId);
+        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse("Check-out has been completed successfully !"));
+    }
 }

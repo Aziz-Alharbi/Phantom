@@ -20,6 +20,7 @@ public class RoleSeeder implements CommandLineRunner {
 //        createRoleIfNotExists("MANAGER", "Hotel Manager");
 //        createRoleIfNotExists("RECEPTIONIST", "Front Desk");
 //        createRoleIfNotExists("HOUSEKEEPER", "Housekeeping");
+        createRoleIfNotExists("ADMIN", "System Administrator", true);
         createRoleIfNotExists("OWNER", "System Owner", true);
     }
 

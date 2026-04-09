@@ -38,13 +38,21 @@ public class Tasks {
     @JoinColumn(name = "contract_id")
     private Contract contract; // إذا كانت الصيانة مرتبطة بعقد معيّن
 
+    @JsonIgnore
+    @ManyToOne
+    @JoinColumn(name = "assigned_to")
+    private User assignedTo; // الموظف المكلّف بالمهمة
+
 
 
     private String title;
     private String description;
 
+    @Enumerated(EnumType.STRING)
     private Category category;    // PLUMBING, ELECTRICAL...
+    @Enumerated(EnumType.STRING)
     private Priority priority;    // LOW / MEDIUM / HIGH
+    @Enumerated(EnumType.STRING)
     private Status status;        // PENDING / IN_PROGRESS / COMPLETED / CANCELLED
     
 
@@ -59,11 +67,11 @@ public class Tasks {
     private LocalDateTime closedAt;
 
     public enum Category {
-        PLUMBING, ELECTRICAL, HVAC, APPLIANCE, FURNITURE, OTHER
+        PLUMBING, ELECTRICAL, HVAC, CARPENTRY, CLEANING, APPLIANCE, STRUCTURAL, FURNITURE, OTHER
     }
 
     public enum Priority {
-        LOW, MEDIUM, HIGH
+        LOW, MEDIUM, HIGH, URGENT
     }
 
     public enum Status {

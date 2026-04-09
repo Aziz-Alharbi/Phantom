@@ -65,6 +65,49 @@ public class EmailService {
             e.printStackTrace();
         }
     }
+    public void sendTaskAssignmentEmail(String to, String assigneeName, String taskTitle, String taskDescription, String location) {
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(fromEmail);
+            message.setTo(to);
+            message.setSubject("New Task Assigned: " + taskTitle);
+            message.setText(
+                "Hello " + assigneeName + ",\n\n" +
+                "You have been assigned a new task:\n\n" +
+                "Title: " + taskTitle + "\n" +
+                "Location: " + location + "\n" +
+                "Description: " + taskDescription + "\n\n" +
+                "Please check the system for more details."
+            );
 
+            mailSender.send(message);
+            System.out.println("Task assignment email sent successfully to " + to);
+
+        } catch (Exception e) {
+            System.out.println("Task assignment email sending failed");
+            e.printStackTrace();
+        }
+    }
+
+    public void sendPaymentLink(String to, String guestName, String checkoutUrl) {
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(fromEmail);
+            message.setTo(to);
+            message.setSubject("Payment Link for Your Booking");
+            message.setText(
+                "Hello " + guestName + ",\n\n" +
+                "Please complete your payment for your room booking using the following link:\n" +
+                checkoutUrl + "\n\n" +
+                "Thank you."
+            );
+
+            mailSender.send(message);
+            System.out.println("Payment link email sent successfully to " + to);
+        } catch (Exception e) {
+            System.out.println("Payment link email sending failed");
+            e.printStackTrace();
+        }
+    }
 
 }

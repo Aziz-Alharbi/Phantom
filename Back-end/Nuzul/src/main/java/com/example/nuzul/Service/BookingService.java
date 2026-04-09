@@ -355,6 +355,29 @@ public class BookingService {
         roomRepository.save(room);
         bookingRepository.save(booking);
     }
+
+    @Transactional
+    public void checkOutBooking(Long bookingId) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new RuntimeException("Booking not found"));
+
+        Room room = booking.getRoom();
+
+        if (room == null) {
+            throw new RuntimeException("Room not found for this booking");
+        }
+
+        if (booking.getStatus() != Booking.BookingStatus.CHECKED_IN) {
+            throw new RuntimeException("Booking is not checked-in");
+        }
+
+        booking.setStatus(Booking.BookingStatus.CHECKED_OUT);
+        room.setStatus(Room.RoomStatus.AVAILABLE);
+        room.setUpdatedAt(LocalDateTime.now());
+
+        roomRepository.save(room);
+        bookingRepository.save(booking);
+    }
 }
 
 

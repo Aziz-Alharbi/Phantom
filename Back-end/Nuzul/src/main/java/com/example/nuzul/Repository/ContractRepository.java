@@ -15,4 +15,6 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
     List<Contract> findAllByStatus(Contract.ContractStatus contractStatus);
 
     List<Contract> findByVendorNameContainingIgnoreCaseOrContractTypeOrContactPerson(String vendorName, Contract.ContractType contractType, String contactPerson);
+
+    List<Contract> findByHotelId(Long hotelId);
 }

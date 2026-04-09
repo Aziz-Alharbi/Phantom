@@ -42,6 +42,12 @@ public class PaymentService {
     @Value("${stripe.price.professional}")
     private String professionalPriceId;
 
+    @Value("${stripe.guest.success-url:http://localhost:8080/api/v1/payments/success}")
+    private String guestSuccessUrl;
+
+    @Value("${stripe.guest.cancel-url:http://localhost:8080/api/v1/payments/cancel}")
+    private String guestCancelUrl;
+
     private final PaymentRepository paymentRepository;
     private final HotelRepository hotelRepository;
     private final SubscriptionRepository subscriptionRepository;
@@ -91,6 +97,14 @@ public class PaymentService {
         return session.getUrl();
     }
 
+    public Long getSubscriptionIdForHotel(Long hotelId) {
+        return subscriptionRepository.findAll().stream()
+                .filter(s -> s.getHotel() != null && s.getHotel().getId().equals(hotelId))
+                .findFirst()
+                .map(Subscription::getId)
+                .orElseThrow(() -> new RuntimeException("No subscription found for hotel: " + hotelId));
+    }
+ 
     private String getPriceId(String planId) {
         Map<String, String> map = Map.of(
                 "starter", starterPriceId,
@@ -113,8 +127,8 @@ public class PaymentService {
         SessionCreateParams params =
                 SessionCreateParams.builder()
                         .setMode(SessionCreateParams.Mode.PAYMENT)
-                        .setSuccessUrl(successUrl)
-                        .setCancelUrl(cancelUrl)
+                        .setSuccessUrl(guestSuccessUrl)
+                        .setCancelUrl(guestCancelUrl)
                         .putMetadata("bookingId", booking.getId().toString())
                         .addLineItem(
                                 SessionCreateParams.LineItem.builder()
@@ -172,8 +186,8 @@ public class PaymentService {
         SessionCreateParams params =
                 SessionCreateParams.builder()
                         .setMode(SessionCreateParams.Mode.PAYMENT)
-                        .setSuccessUrl(successUrl)
-                        .setCancelUrl(cancelUrl)
+                        .setSuccessUrl(guestSuccessUrl)
+                        .setCancelUrl(guestCancelUrl)
                         .putMetadata("bookingId", booking.getId().toString())
                         .addLineItem(
                                 SessionCreateParams.LineItem.builder()

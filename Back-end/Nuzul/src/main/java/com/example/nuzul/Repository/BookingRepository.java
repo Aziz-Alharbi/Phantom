@@ -131,7 +131,7 @@ GROUP BY r.roomType
     AND b.checkInDate < :endDate
     AND b.checkOutDate > :startDate
     """)
-    Long getOccupiedRoomNights(Long hotelId, LocalDateTime startDate, LocalDateTime endDate);
+    Long getOccupiedRoomNights(@Param("hotelId") Long hotelId, @Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
 
     // boolean existsByRoomId(Long id);
 

@@ -34,11 +34,10 @@ const roomService = {
   remove: (id: number) =>
     api.delete<{ message: string }>(`/room/delete/${id}`).then((r: AxiosResponse<{ message: string }>) => r.data),
 
-  //   getAll: () => api.get("/room/getAll").then(r => r.data),
-  // getById: (id: number) => api.get(`/room/get/${id}`).then(r => r.data),
-  // create: (payload: any) => api.post("/room/add", payload).then(r => r.data),
-  // update: (id: number, payload: any) => api.put(`/room/update/${id}`, payload).then(r => r.data),
-  // remove: (id: number) => api.delete(`/room/delete/${id}`).then(r => r.data),
+  getAvailable: (startDate?: string, endDate?: string) =>
+    api.get<any[]>("/room/available", { params: { startDate, endDate } }).then((r: AxiosResponse<any[]>) => {
+      return Array.isArray(r.data) ? r.data : [];
+    }),
 };
 
 export default roomService;

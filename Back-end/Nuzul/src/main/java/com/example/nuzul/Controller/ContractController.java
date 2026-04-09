@@ -26,6 +26,11 @@ public class ContractController {
         return ResponseEntity.status(HttpStatus.OK).body(contractService.getAll());
     }
 
+    @GetMapping("/hotel/{hotelId}")
+    public ResponseEntity<?> getByHotel(@PathVariable Long hotelId) {
+        return ResponseEntity.status(HttpStatus.OK).body(contractService.getByHotelId(hotelId));
+    }
+
     @PostMapping("/add")
     public ResponseEntity<?> addContract(@Valid @RequestBody ContractDTO contractDTO ) {
         contractService.add(contractDTO);

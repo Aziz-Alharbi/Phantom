@@ -7,7 +7,7 @@ import {
   useNavigate,
   NavLink,
   Outlet,
-  
+
 } from "react-router-dom";
 
 import { Dashboard } from "./components/Dashboard";
@@ -15,12 +15,10 @@ import { Rooms } from "./components/Rooms";
 import { Bookings } from "./components/Bookings";
 import { Guests } from "./components/Guests";
 import { Contracts } from "./components/Contracts";
-import { FloorPlan } from "./components/FloorPlan";
-import { CameraMonitoring } from "./components/CameraMonitoring";
 import { Tasks } from "./components/Tasks";
-import { PricingManagement } from "./components/PricingManagement";
 // import { FinancialReports } from "./components/FinancialReports";
 import { StaffAccessSettings } from "./components/StaffAccessSettings";
+import { AccountSettingsPage } from "./components/AccountSettingsPage";
 import { LandingPage } from "./components/LandingPage";
 import { Login } from "./components/Login";
 import { Signup } from "./components/Signup";
@@ -79,21 +77,101 @@ function ProtectedRoute({
 
 
 
+function RequireSubscription({ children }: { children: React.ReactNode }) {
+  const [status, setStatus] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const hotelId = localStorage.getItem("hotelId");
+  const role = localStorage.getItem("role");
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (hotelId) {
+      fetch(`/api/v1/subscriptions/current/${hotelId}`, {
+        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` }
+      })
+        .then(res => res.json())
+        .then(data => {
+          setStatus(data.status);
+          setLoading(false);
+        })
+        .catch(() => setLoading(false));
+    } else {
+      setLoading(false);
+    }
+  }, [hotelId]);
+
+  if (loading) return null;
+
+  if (status === 'EXPIRED' || status === 'CANCELLED') {
+    if (role === 'OWNER') {
+      return <Navigate to="/app/subscription" replace />;
+    } else {
+      return (
+        <div className="flex items-center justify-center h-screen bg-gray-50 p-4 text-center">
+          <div className="bg-white p-8 rounded-xl shadow-sm border border-gray-200 max-w-md">
+            <h2 className="text-xl font-bold text-[#0F2A44] mb-2">Service Suspended</h2>
+            <p className="text-gray-600">The hotel subscription has expired. Please contact the administrator to restore access.</p>
+          </div>
+        </div>
+      );
+    }
+  }
+
+  return <>{children}</>;
+}
+
+function RequirePermission({ navId, children }: { navId: string; children: React.ReactNode }) {
+  const permissions: string[] = (() => {
+    try {
+      return JSON.parse(localStorage.getItem("permissions") || "[]");
+    } catch {
+      return [];
+    }
+  })();
+  const role = localStorage.getItem("role");
+  const isAdmin = localStorage.getItem("isAdmin") === "true";
+  
+  if (role === "OWNER" || isAdmin || permissions.includes("*")) {
+    return <>{children}</>;
+  }
+
+  const getNavigationCode = (id: string) => {
+    if (id === "settings") return "PAGE_STAFF";
+    if (id === "tasks") return "PAGE_TASKS";
+    return `PAGE_${id.toUpperCase()}`;
+  };
+
+  if (permissions.includes(getNavigationCode(navId))) {
+    return <>{children}</>;
+  }
+
+  return <Navigate to="/app/dashboard" replace />;
+}
+
 function AppLayout({
   userRole,
+  isAdmin,
   onLogout,
 }: {
   userRole: UserRole;
+  isAdmin: boolean;
   onLogout: () => void;
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const receptionistAccessiblePages = useMemo(
-    () => ["dashboard", "rooms", "bookings", "guests",
-      //  "floorplan", 
-      "maintenance"],
-    []
-  );
+  const permissions: string[] = (() => {
+    try {
+      return JSON.parse(localStorage.getItem("permissions") || "[]");
+    } catch {
+      return [];
+    }
+  })();
+
+  const getNavigationCode = (id: string) => {
+    if (id === "settings") return "PAGE_STAFF";
+    if (id === "tasks") return "PAGE_TASKS";
+    return `PAGE_${id.toUpperCase()}`;
+  };
 
   const navigation = useMemo(
     () => [
@@ -102,29 +180,30 @@ function AppLayout({
       { id: "bookings", name: "Bookings", icon: Calendar, to: "/app/bookings" },
       { id: "guests", name: "Guests", icon: Users, to: "/app/guests" },
       { id: "contracts", name: "Contracts", icon: FileText, to: "/app/contracts" },
-      // { id: "floorplan", name: "Floor Plan", icon: Building2, to: "/app/floorplan" },
-      // { id: "cameras", name: "Camera Monitoring", icon: Video, to: "/app/cameras" },
       { id: "tasks", name: "Tasks", icon: Ticket, to: "/app/tasks" },
       // { id: "pricing", name: "Pricing Management", icon: PoundSterling, to: "/app/pricing" },
       // { id: "reports", name: "Financial Reports", icon: TrendingUp, to: "/app/reports" },
       { id: "settings", name: "Staff Access Settings", icon: Settings, to: "/app/settings" },
-      // { id: 'subscription', name: 'Billing & Subscription', icon: CreditCard, to: "/app/subscription" },
+      { id: 'subscription', name: 'Billing & Subscription', icon: CreditCard, to: "/app/subscription" },
+      { id: "account", name: "Account Settings", icon: User, to: "/app/account" },
 
     ],
     []
   );
 
   const filteredNavigation =
-    userRole === "OWNER"
+    userRole === "OWNER" || isAdmin || permissions.includes("*")
       ? navigation
-      : navigation.filter((item) => receptionistAccessiblePages.includes(item.id));
+      : navigation.filter((item) => permissions.includes(getNavigationCode(item.id)));
 
   const userInfo =
     userRole === "OWNER"
       ? { name: "Hotel Owner", badge: "Owner", badgeColor: "bg-blue-100 text-blue-700" }
+      : isAdmin
+      ? { name: "System Admin", badge: "Admin", badgeColor: "bg-purple-100 text-purple-700" }
       : {
-        name: "Receptionist",
-        badge: "Receptionist",
+        name: "Staff Member",
+        badge: userRole,
         badgeColor: "bg-green-100 text-green-700",
       };
 
@@ -236,6 +315,7 @@ function AppRoutes() {
   // تهيئة حالة المصادقة من localStorage عند بدء التشغيل
   const [isAuthenticated, setIsAuthenticated] = useState(() => !!localStorage.getItem("token"));
   const [userRole, setUserRole] = useState<UserRole>(() => (localStorage.getItem("role") as UserRole) || "receptionist");
+  const [isAdmin, setIsAdmin] = useState(() => localStorage.getItem("isAdmin") === "true");
 
   // عند تحميل التطبيق أو تغيير التوكن، حدث الحالة من localStorage
   useEffect(() => {
@@ -243,19 +323,22 @@ function AppRoutes() {
     setIsAuthenticated(!!token);
     const role = localStorage.getItem("role") as UserRole;
     if (role) setUserRole(role);
+    setIsAdmin(localStorage.getItem("isAdmin") === "true");
   }, []);
 
 
-  const handleLogin = (auth: UserRole | { role: UserRole; hotelId: number | null }) => {
-    const role = typeof auth === "string" ? auth : auth.role;
-    const hotelId = typeof auth === "string" ? null : auth.hotelId;
+  const handleLogin = (auth: { role: string; hotelId: number | null; isAdmin?: boolean }) => {
+    const role = auth.role;
+    const hotelId = auth.hotelId;
+    const isUserAdmin = !!auth.isAdmin;
 
     setIsAuthenticated(true);
     setUserRole(role);
+    setIsAdmin(isUserAdmin);
 
     if (role === "housekeeping") return navigate("/mobile", { replace: true });
 
-    if (hotelId == null) return navigate("/hotel/create", { replace: true });
+    if (hotelId == null && !isUserAdmin) return navigate("/hotel/create", { replace: true });
 
     navigate("/app/dashboard", { replace: true });
   };
@@ -274,8 +357,12 @@ function AppRoutes() {
     localStorage.removeItem("userId");
     localStorage.removeItem("role");
     localStorage.removeItem("hotelId");
+    localStorage.removeItem("currency");
+    localStorage.removeItem("permissions");
+    localStorage.removeItem("isAdmin");
     setIsAuthenticated(false);
     setUserRole("receptionist");
+    setIsAdmin(false);
     navigate("/login", { replace: true });
   };
 
@@ -364,8 +451,8 @@ function AppRoutes() {
         <Route
           path="/app"
           element={
-            <ProtectedRoute userRole={userRole} allowRoles={["OWNER", "RECEPTIONIST"]}>
-              <AppLayout userRole={userRole} onLogout={handleLogout} />
+            <ProtectedRoute userRole={userRole}>
+              <AppLayout userRole={userRole} isAdmin={isAdmin} onLogout={handleLogout} />
             </ProtectedRoute>
           }
 
@@ -375,20 +462,19 @@ function AppRoutes() {
 
 
 
-          <Route index element={<Navigate to="/app/dashboard" replace />} />
-          {/* <Route path="dashboard" element={<Dashboard userRole={userRole} />} /> */}
-          <Route path="dashboard" element={<Dashboard userRole={userRole as "OWNER" | "RECEPTIONIST"} />} />
-          <Route path="rooms" element={<Rooms />} />
-          <Route path="bookings" element={<Bookings />} />
-          <Route path="guests" element={<Guests />} />
-          <Route path="contracts" element={<Contracts />} />
-          {/* <Route path="floorplan" element={<FloorPlan />} /> */}
-          {/* <Route path="cameras" element={<CameraMonitoring />} /> */}
-          <Route path="tasks" element={<Tasks />} />
-          {/* <Route path="pricing" element={<PricingManagement />} /> */}
-          {/* <Route path="reports" element={<FinancialReports />} /> */}
-          <Route path="settings" element={<StaffAccessSettings />} />
-          {/* <Route path="subscription" element={<SubscriptionPage />} /> */}
+          <Route index element={<RequireSubscription><Navigate to="/app/dashboard" replace /></RequireSubscription>} />
+          <Route path="dashboard" element={<RequireSubscription><RequirePermission navId="dashboard"><Dashboard userRole={userRole as "OWNER" | "RECEPTIONIST"} /></RequirePermission></RequireSubscription>} />
+          <Route path="rooms" element={<RequireSubscription><RequirePermission navId="rooms"><Rooms /></RequirePermission></RequireSubscription>} />
+          <Route path="bookings" element={<RequireSubscription><RequirePermission navId="bookings"><Bookings /></RequirePermission></RequireSubscription>} />
+          <Route path="guests" element={<RequireSubscription><RequirePermission navId="guests"><Guests /></RequirePermission></RequireSubscription>} />
+          <Route path="contracts" element={<RequireSubscription><RequirePermission navId="contracts"><Contracts /></RequirePermission></RequireSubscription>} />
+          <Route path="tasks" element={<RequireSubscription><RequirePermission navId="tasks"><Tasks /></RequirePermission></RequireSubscription>} />
+          {/* <Route path="pricing" element={<RequireSubscription><RequirePermission navId="pricing"><PricingManagement /></RequirePermission></RequireSubscription>} /> */}
+          {/* <Route path="reports" element={<RequireSubscription><RequirePermission navId="reports"><FinancialReports /></RequirePermission></RequireSubscription>} /> */}
+          <Route path="settings" element={<RequireSubscription><RequirePermission navId="settings"><StaffAccessSettings /></RequirePermission></RequireSubscription>} />
+          <Route path="subscription" element={<RequirePermission navId="subscription"><SubscriptionPage /></RequirePermission>} />
+          <Route path="account" element={<RequirePermission navId="account"><AccountSettingsPage /></RequirePermission>} />
+
 
 
 

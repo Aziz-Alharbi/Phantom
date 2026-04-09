@@ -2,6 +2,7 @@ package com.example.nuzul.Controller;
 
 import com.example.nuzul.Api.ApiResponse;
 import com.example.nuzul.DTOin.TasksDTO;
+import com.example.nuzul.Model.Tasks;
 import com.example.nuzul.Service.TasksService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +25,17 @@ public class TasksController {
     @GetMapping("/getAll")
     public ResponseEntity<?> getAll() {
         return ResponseEntity.status(HttpStatus.OK).body(tasksService.getAll());
+    }
+
+    @GetMapping("/filter")
+    public ResponseEntity<?> filterTasks(
+            @RequestParam(required = false) Long hotelId,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String priority,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) Long assignedTo,
+            @RequestParam(required = false) Long contractId) {
+        return ResponseEntity.status(HttpStatus.OK).body(tasksService.getFilteredTasks(hotelId, status, priority, category, assignedTo, contractId));
     }
 
 

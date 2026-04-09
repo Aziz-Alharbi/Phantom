@@ -24,6 +24,11 @@ public class StaffController {
         return ResponseEntity.ok(userService.getAllStaff(ownerId));
     }
 
+    @GetMapping("/hotel/{hotelId}")
+    public ResponseEntity<?> getByHotel(@PathVariable Long hotelId) {
+        return ResponseEntity.ok(userService.getStaffByHotelId(hotelId));
+    }
+
     @PostMapping("/create")
     public ResponseEntity<?> createStaff(
             @RequestBody StaffCreateDTO dto,

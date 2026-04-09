@@ -84,5 +84,13 @@ public class RoomController {
         return ResponseEntity.status(HttpStatus.OK).body(roomService.getOccupancyPercent(startDate, endDate));
     }
 
+    @GetMapping("/available")
+    public ResponseEntity<?> getAvailableRooms(
+            @RequestHeader("X-Hotel-Id") Long hotelId,
+            @RequestParam(required = false) LocalDate startDate,
+            @RequestParam(required = false) LocalDate endDate) {
+        return ResponseEntity.status(HttpStatus.OK).body(roomService.getAvailableRooms(hotelId, startDate, endDate));
+    }
+
 
 }

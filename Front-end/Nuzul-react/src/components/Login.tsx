@@ -2,15 +2,15 @@ import { useState } from 'react';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
-import { Bed, Mail, Lock, AlertCircle, User } from 'lucide-react';
+import { Bed, Mail, Lock, AlertCircle, User, Building2 } from 'lucide-react';
 import { useNavigate } from "react-router-dom";
 import authService from '../services/authService';
 import type { UserRole } from '../types/user';
 
-type LoginMode = "OWNER" | "STAFF";
+type LoginMode = "OWNER" | "STAFF" | "ADMIN";
 
 interface LoginProps {
-  onLogin: (auth: { role: string; hotelId: number | null }) => void;
+  onLogin: (auth: { role: string; hotelId: number | null; isAdmin?: boolean }) => void;
 
   onPricing: () => void;
   onSignupClick?: () => void;
@@ -20,11 +20,12 @@ interface LoginProps {
 export function Login({ onLogin, onSignupClick, onPricing }: LoginProps) {
   const [mode, setMode] = useState<LoginMode>("OWNER");
   const [email, setEmail] = useState('');
+  const [employeeId, setEmployeeId] = useState('');
+  const [hotelId, setHotelId] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
-  const [employeeId, setEmployeeId] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,11 +33,28 @@ export function Login({ onLogin, onSignupClick, onPricing }: LoginProps) {
     setIsLoading(true);
 
     try {
-      const response = await authService.login(email, password);
+      const response = await authService.login(
+        email,
+        password,
+        mode === "STAFF" ? employeeId : undefined,
+        mode === "ADMIN" && hotelId ? parseInt(hotelId) : undefined
+      );
 
-      const apiRole = response.role; // String مثل: OWNER, MANAGER, RECEPTIONIST
+      const apiRole = response.role;
 
-      onLogin({ role: "OWNER", hotelId: response.hotelId });
+      // Enforce Admin login restrictions
+      if (mode === "ADMIN" && !response.isAdmin) {
+        throw new Error("Admin access only. This account does not have admin privileges.");
+      }
+      if (mode !== "ADMIN" && response.isAdmin) {
+        throw new Error("Administrators must log in via the Admin tab.");
+      }
+
+      onLogin({
+        role: apiRole,
+        hotelId: response.hotelId,
+        isAdmin: response.isAdmin
+      });
 
 
       // If user has no hotel yet, go to hotel creation; otherwise dashboard
@@ -46,7 +64,7 @@ export function Login({ onLogin, onSignupClick, onPricing }: LoginProps) {
       //   navigate('/app/dashboard');
       // }
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Invalid email or password');
+      setError(err.message || err.response?.data?.message || 'Invalid email or password');
     } finally {
       setIsLoading(false);
     }
@@ -114,20 +132,27 @@ export function Login({ onLogin, onSignupClick, onPricing }: LoginProps) {
               type="button"
               variant={mode === "OWNER" ? "default" : "outline"}
               onClick={() => setMode("OWNER")}
-              className="flex-1"
+              className="flex-1 px-2"
             >
-              {/* مدير/مالك */}
-              Owner / Manager
+              Owner
             </Button>
 
             <Button
               type="button"
               variant={mode === "STAFF" ? "default" : "outline"}
               onClick={() => setMode("STAFF")}
-              className="flex-1"
+              className="flex-1 px-2"
             >
-              {/* موظف */}
               Employee
+            </Button>
+
+            <Button
+              type="button"
+              variant={mode === "ADMIN" ? "default" : "outline"}
+              onClick={() => setMode("ADMIN")}
+              className="flex-1 px-2"
+            >
+              Admin
             </Button>
           </div>
 
@@ -142,36 +167,61 @@ export function Login({ onLogin, onSignupClick, onPricing }: LoginProps) {
               </div>
             )}
 
+            {mode === "STAFF" && (
+              <div className="space-y-2 mb-4">
+                <label className="text-neutral-700">
+                  Employee ID
+                </label>
+
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+                  <Input
+                    type="text"
+                    placeholder="Enter your employee ID (e.g. EMP-001)"
+                    value={employeeId}
+                    onChange={(e) => setEmployeeId(e.target.value)}
+                    className="pl-10"
+                    required
+                  />
+                </div>
+              </div>
+            )}
+
+            {mode === "ADMIN" && (
+              <div className="space-y-2 mb-4">
+                <label className="text-neutral-700">
+                  Hotel ID
+                </label>
+
+                <div className="relative">
+                  <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+                  <Input
+                    type="number"
+                    placeholder="Enter target hotel ID"
+                    value={hotelId}
+                    onChange={(e) => setHotelId(e.target.value)}
+                    className="pl-10"
+                    required
+                  />
+                </div>
+              </div>
+            )}
+
             <div className="space-y-2">
               <label className="text-neutral-700">
-                {mode === "OWNER" ? "Email Address" : "Employee ID"}
+                Email Address
               </label>
 
               <div className="relative">
-                {mode === "OWNER" ? (
-                  <>
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
-                    <Input
-                      type="email"
-                      placeholder="Enter your email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="pl-10"
-                      required
-                    />
-                  </>
-                ) : (
-                  <>
-                    <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
-                    <Input
-                      placeholder="Enter employee ID"
-                      value={employeeId}
-                      onChange={(e) => setEmployeeId(e.target.value)}
-                      className="pl-10"
-                      required
-                    />
-                  </>
-                )}
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+                <Input
+                  type="email"
+                  placeholder="Enter your email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="pl-10"
+                  required
+                />
               </div>
             </div>
 
@@ -196,7 +246,7 @@ export function Login({ onLogin, onSignupClick, onPricing }: LoginProps) {
             </div>
 
             <div className="flex items-center justify-between text-neutral-600">
-              
+
               <button type="button" className="hover:text-blue-600 transition-colors">
                 Forgot password?
               </button>

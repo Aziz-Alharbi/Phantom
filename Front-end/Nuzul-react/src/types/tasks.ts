@@ -3,14 +3,15 @@ export interface tasks {
   hotelId: number;
   title: string;
   description: string;
-  category: "PLUMBING" | "ELECTRICAL" | "HVAC" | "APPLIANCE" | "FURNITURE" | "OTHER";
+  category: "PLUMBING" | "ELECTRICAL" | "HVAC" | "CARPENTRY" | "CLEANING" | "APPLIANCE" | "STRUCTURAL" | "FURNITURE" | "OTHER";
   location: string;
-  priority: "LOW" | "MEDIUM" | "HIGH";
+  priority: "LOW" | "MEDIUM" | "HIGH" | "URGENT";
   status: "PENDING" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
   assignedTo?: number;
+  contractId?: number;
   reportedBy?: string;
-  // createdAt: string;
-  // completedAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export type TaskPayload = Omit<tasks, 'id'>;

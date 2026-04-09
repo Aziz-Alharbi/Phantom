@@ -67,11 +67,14 @@ public class FinancialReportServiceImpl implements FinancialReportService {
     }
 
     private Double calculateOccupancyRate(Long hotelId, LocalDateTime startDate, LocalDateTime endDate) {
-        Long occupiedRoomNights = bookingRepository.getOccupiedRoomNights(hotelId, startDate, endDate);
+        java.time.LocalDate start = startDate.toLocalDate();
+        java.time.LocalDate endExclusive = endDate.toLocalDate().plusDays(1);
+
+        Long occupiedRoomNights = bookingRepository.getOccupiedRoomNights(hotelId, start, endExclusive);
         Long totalRooms = roomRepository.countRoomsByHotel(hotelId);
 
-        long days = java.time.temporal.ChronoUnit.DAYS.between(startDate, endDate);
-        long totalAvailableRoomNights = totalRooms * days;
+        long nightsInPeriod = java.time.temporal.ChronoUnit.DAYS.between(start, endExclusive);
+        long totalAvailableRoomNights = totalRooms * nightsInPeriod;
 
         if (totalAvailableRoomNights == 0) {
             return 0.0;

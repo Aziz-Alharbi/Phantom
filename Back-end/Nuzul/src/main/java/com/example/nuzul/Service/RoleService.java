@@ -48,8 +48,8 @@ public class RoleService {
         User owner = userRepository.findById(ownerId)
                 .orElseThrow(() -> new ApiException("Owner not found"));
 
-        if (!"OWNER".equals(owner.getRole().getName())) {
-            throw new ApiException("Only OWNER can create roles");
+        if (!"OWNER".equals(owner.getRole().getName()) && !Boolean.TRUE.equals(owner.getIsAdmin())) {
+            throw new ApiException("Only OWNER or ADMIN can create roles");
         }
 
         Hotel hotel = hotelRepository.findByOwner_Id(ownerId);
@@ -76,8 +76,8 @@ public class RoleService {
         User owner = userRepository.findById(ownerId)
                 .orElseThrow(() -> new ApiException("Owner not found"));
 
-        if (!"OWNER".equals(owner.getRole().getName()))
-            throw new ApiException("Only OWNER can update roles");
+        if (!"OWNER".equals(owner.getRole().getName()) && !Boolean.TRUE.equals(owner.getIsAdmin()))
+            throw new ApiException("Only OWNER or ADMIN can update roles");
 
         Hotel hotel = hotelRepository.findByOwner_Id(ownerId);
         if (hotel == null) throw new ApiException("Hotel not found for this owner");
@@ -117,8 +117,8 @@ public class RoleService {
         User owner = userRepository.findById(ownerId)
                 .orElseThrow(() -> new ApiException("Owner not found"));
 
-        if (!"OWNER".equals(owner.getRole().getName()))
-            throw new ApiException("Only OWNER can update roles");
+        if (!"OWNER".equals(owner.getRole().getName()) && !Boolean.TRUE.equals(owner.getIsAdmin()))
+            throw new ApiException("Only OWNER or ADMIN can delete roles");
 
         Hotel hotel = hotelRepository.findByOwner_Id(ownerId);
         if (hotel == null) throw new ApiException("Hotel not found for this owner");

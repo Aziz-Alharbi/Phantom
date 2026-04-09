@@ -19,6 +19,9 @@ export interface AuthResponse {
   userId: number;
   role: string;
   hotelId: number | null;
+  currency: string | null;
+  permissions: string[];
+  isAdmin?: boolean;
 }
 
 
@@ -26,8 +29,8 @@ const authService = {
   // Login with email and password (for owners and staff)
   
 
-      login: (email: string, password: string) =>
-  api.post<AuthResponse>("/users/login", { email, password })
+      login: (email: string, password: string, employeeId?: string, hotelId?: number) =>
+  api.post<AuthResponse>("/users/login", { email, password, employeeId, hotelId })
     .then((r: AxiosResponse<AuthResponse>) => {
     console.log("login response", r.data);
 
@@ -36,6 +39,10 @@ const authService = {
         localStorage.setItem("userId", r.data.userId.toString());
         localStorage.setItem("role", r.data.role);
         localStorage.setItem("hotelId", String(r.data.hotelId));
+        if (r.data.currency) localStorage.setItem("currency", r.data.currency);
+        if (r.data.permissions) localStorage.setItem("permissions", JSON.stringify(r.data.permissions));
+        if (r.data.isAdmin) localStorage.setItem("isAdmin", "true");
+        else localStorage.removeItem("isAdmin");
       }
       return r.data;
     }),
@@ -51,6 +58,7 @@ const authService = {
         localStorage.setItem("userId", r.data.userId.toString());
         localStorage.setItem("role", r.data.role);
         localStorage.setItem("hotelId", String(r.data.hotelId));
+        if (r.data.currency) localStorage.setItem("currency", r.data.currency);
       }
       return r.data;
     }),
@@ -61,6 +69,9 @@ const authService = {
   localStorage.removeItem("userId");
   localStorage.removeItem("role");
   localStorage.removeItem("hotelId");
+  localStorage.removeItem("currency");
+  localStorage.removeItem("permissions");
+  localStorage.removeItem("isAdmin");
   return Promise.resolve();
 },
 

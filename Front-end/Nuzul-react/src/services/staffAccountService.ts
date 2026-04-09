@@ -3,8 +3,11 @@ import api from '../api/client';
 import type { StaffCreateDTO, StaffResponseDTO } from '../types/staffAccount';
 
 const staffAccountService = {
-    getAll: (ownerId: number) =>
-  api.get<StaffResponseDTO[]>('/staff/getAll', { params: { ownerId } }).then(r => r.data),
+  getAll: (ownerId: number) =>
+    api.get<StaffResponseDTO[]>('/staff/getAll', { params: { ownerId } }).then(r => r.data),
+
+  getByHotel: (hotelId: number) =>
+    api.get<StaffResponseDTO[]>(`/staff/hotel/${hotelId}`).then(r => r.data),
 
   getById: (id: number, ownerId: number) =>
     api.get<StaffCreateDTO>(`/staff/get/${id}`, {

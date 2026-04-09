@@ -23,6 +23,10 @@ public class ContractService {
         return contractRepository.findAll();
     }
 
+    public List<Contract> getByHotelId(Long hotelId) {
+        return contractRepository.findByHotelId(hotelId);
+    }
+
     public Contract getContract (Long id){
         Contract contract = contractRepository.findContractById(id);
 
@@ -42,7 +46,8 @@ public class ContractService {
         // set DTO values
 
         contract.setHotel(hotel);
-        contract.setStatus(Contract.ContractStatus.ACTIVE);
+        contract.setStatus(contractDTO.getStatus() != null ? contractDTO.getStatus() : Contract.ContractStatus.ACTIVE);
+        contract.setNotes(contractDTO.getNotes());
         contract.setVendorName(contractDTO.getVendorName());
         contract.setContractType(contractDTO.getContractType());
         contract.setContactPerson(contractDTO.getContactPerson());
@@ -70,11 +75,12 @@ public class ContractService {
         contract.setContactPerson(contractDTO.getContactPerson());
         contract.setContactEmail(contractDTO.getContactEmail());
         contract.setContactPhone(contractDTO.getContactPhone());
-        contract.setDescription((contractDTO.getDescription()));
-        contract.setEndDate((contractDTO.getEndDate()));
-    //    contract.setPaymentTerms((contractDTO.getPaymentTerms()));
-        contract.setTotalValue((contractDTO.getTotalValue()));
-        contract.setStartDate((contractDTO.getStartDate()));
+        contract.setDescription(contractDTO.getDescription());
+        contract.setEndDate(contractDTO.getEndDate());
+        contract.setTotalValue(contractDTO.getTotalValue());
+        contract.setStartDate(contractDTO.getStartDate());
+        contract.setStatus(contractDTO.getStatus());
+        contract.setNotes(contractDTO.getNotes());
 
         contractRepository.save(contract);
     }

@@ -23,17 +23,22 @@ const bookingService = {
 
   create: (payload: BookingDTO | ServerBookingPayload) =>
     api
-      .post<string>("/booking/create-payment", payload)
-      .then((r: AxiosResponse<string>) => r.data),
+      .post<{ message: string }>("/booking/create-payment", payload)
+      .then((r: AxiosResponse<{ message: string }>) => r.data),
 
   payBooking: (id: number) =>
     api
-      .post<string>(`/booking/pay/${id}`)
-      .then((r: AxiosResponse<string>) => r.data),
+      .post<{ message: string }>(`/booking/pay/${id}`)
+      .then((r: AxiosResponse<{ message: string }>) => r.data),
 
   checkIn: (id: number) =>
     api
       .put<{ message: string }>(`/booking/check-in/${id}`)
+      .then((r: AxiosResponse<{ message: string }>) => r.data),
+
+  checkOut: (id: number) =>
+    api
+      .put<{ message: string }>(`/booking/check-out/${id}`)
       .then((r: AxiosResponse<{ message: string }>) => r.data),
 
   update: (id: number, payload: Partial<BookingDTO> | Partial<ServerBookingPayload>) =>

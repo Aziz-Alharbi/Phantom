@@ -54,5 +54,7 @@ public class ContractDTO {
 
     private Contract.ContractStatus status;        // ACTIVE / EXPIRING / EXPIRED
 
+    private String notes;
+
 
 }

@@ -93,7 +93,6 @@ public class StripeWebhookController {
                     paymentRepository.save(payment);
                     System.out.println("Payment updated ");
 
-
                     if (payment.getSubscription() != null) {
                         Subscription sub = subscriptionRepository.findById(payment.getSubscription().getId()).orElse(null);
 
@@ -104,24 +103,34 @@ public class StripeWebhookController {
                             subscriptionRepository.save(sub);
                         }
                     }
-                    if (payment.getBooking() != null) {
-                        Booking booking = payment.getBooking();
-                        booking.setStatus(Booking.BookingStatus.CONFIRMED);
-                        booking.setPaymentStatus(Booking.PaymentStatus.PAID);
-                        bookingRepository.save(booking);
-                        System.out.println("Booking updated");
-                        System.out.println("guest email = " + booking.getGuestEmail());
-                        System.out.println("guest name = " + booking.getGuestName());
-                        emailService.sendBookingConfirmation(
-                                booking.getGuestEmail(),
-                                booking.getGuestName(),
-                                booking.getRoomNumber(),
-                                booking.getCheckInDate(),
-                                booking.getCheckOutDate()
-                        );
-                    }
+                }
 
+                // Update Booking using metadata directly to guarantee booking gets updated even if Payment query fails
+                String bookingIdStr = session.getMetadata() != null ? session.getMetadata().get("bookingId") : null;
+                Booking booking = null;
+                
+                if (bookingIdStr != null) {
+                    booking = bookingRepository.findById(Long.parseLong(bookingIdStr)).orElse(null);
+                } else if (payment != null && payment.getBooking() != null) {
+                    booking = payment.getBooking();
+                }
 
+                if (booking != null) {
+                    booking.setStatus(Booking.BookingStatus.CONFIRMED);
+                    booking.setPaymentStatus(Booking.PaymentStatus.PAID);
+                    bookingRepository.save(booking);
+                    System.out.println("Booking updated");
+                    System.out.println("guest email = " + booking.getGuestEmail());
+                    System.out.println("guest name = " + booking.getGuestName());
+                    emailService.sendBookingConfirmation(
+                            booking.getGuestEmail(),
+                            booking.getGuestName(),
+                            booking.getRoomNumber(),
+                            booking.getCheckInDate(),
+                            booking.getCheckOutDate()
+                    );
+                } else {
+                    System.out.println("WEBHOOK ERROR: Booking could not be found for session " + session.getId());
                 }
             }
 

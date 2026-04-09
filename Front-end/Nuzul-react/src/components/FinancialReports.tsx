@@ -61,6 +61,7 @@ interface RoomTypeRevenue {
 
 
 export function FinancialReports() {
+  const currency = localStorage.getItem('currency') || 'SAR';
   // All state is now local and static
   const [loading] = useState(false);
   const [error] = useState("");
@@ -237,7 +238,7 @@ export function FinancialReports() {
             </Badge>
           </div>
           <p className="text-neutral-600 mb-1">Total Revenue</p>
-          <p className="text-neutral-900">${totalRevenue.toLocaleString()}</p>
+          <p className="text-neutral-900">{currency}{totalRevenue.toLocaleString()}</p>
           <p className="text-sm text-neutral-500 mt-2">vs previous period</p>
         </Card>
 
@@ -267,7 +268,7 @@ export function FinancialReports() {
             </Badge>
           </div>
           <p className="text-neutral-600 mb-1">Avg Booking Value</p>
-          <p className="text-neutral-900">${avgBookingValue.toLocaleString()}</p>
+          <p className="text-neutral-900">{currency}{avgBookingValue.toLocaleString()}</p>
           <p className="text-sm text-neutral-500 mt-2">per reservation</p>
         </Card>
 
@@ -304,7 +305,7 @@ export function FinancialReports() {
               <YAxis 
                 stroke="#6b7280"
                 style={{ fontSize: '12px' }}
-                tickFormatter={(value) => `$${(value / 1000).toFixed(0)}k`}
+                tickFormatter={(value) => `${currency}${(value / 1000).toFixed(0)}k`}
               />
               <Tooltip 
                 contentStyle={{ 
@@ -315,7 +316,7 @@ export function FinancialReports() {
                 }}
                 formatter={(value?: number, name?: string) => {
                   const v = value ?? 0;
-                  if (name === "Revenue") return `$${v.toLocaleString()}`;
+                  if (name === "Revenue") return `${currency}${v.toLocaleString()}`;
                   if (name === "Bookings") return v.toLocaleString();
                   return v;
                 }}
@@ -367,7 +368,7 @@ export function FinancialReports() {
                 // formatter={(value: number) => `$${value.toLocaleString()}`}
                 formatter={(value?: number, name?: string) => {
                   const v = value ?? 0;
-                  if (name === "Revenue") return `$${v.toLocaleString()}`;
+                  if (name === "Revenue") return `${currency}${v.toLocaleString()}`;
                   if (name === "Bookings") return v.toLocaleString();
                   return v;
                 }}
@@ -392,7 +393,7 @@ export function FinancialReports() {
                 yAxisId="left"
                 stroke="#6b7280"
                 style={{ fontSize: '12px' }}
-                tickFormatter={(value) => `$${(value / 1000).toFixed(0)}k`}
+                tickFormatter={(value) => `${currency}${(value / 1000).toFixed(0)}k`}
               />
               <YAxis 
                 yAxisId="right"
@@ -415,7 +416,7 @@ export function FinancialReports() {
               // />
               formatter={(value?: number, name?: string) => {
                   const v = value ?? 0;
-                  if (name === "Revenue") return `$${v.toLocaleString()}`;
+                  if (name === "Revenue") return `${currency}${v.toLocaleString()}`;
                   if (name === "Bookings") return v.toLocaleString();
                   return v;
                 }}
@@ -460,9 +461,9 @@ export function FinancialReports() {
                 return (
                   <tr key={index} className="border-t border-neutral-200">
                     <td className="p-4 text-neutral-900">{room.roomType}</td>
-                    <td className="p-4 text-right text-neutral-900">${room.revenue.toLocaleString()}</td>
+                    <td className="p-4 text-right text-neutral-900">{currency}{room.revenue.toLocaleString()}</td>
                     <td className="p-4 text-right text-neutral-600">{room.bookings}</td>
-                    <td className="p-4 text-right text-neutral-600">${room.avgRate}</td>
+                    <td className="p-4 text-right text-neutral-600">{currency}{room.avgRate}</td>
                     <td className="p-4 text-right">
                       <Badge variant="outline" style={{ backgroundColor: COLORS[index] + '20', color: COLORS[index], borderColor: COLORS[index] }}>
                         {revenueShare}%
@@ -473,9 +474,9 @@ export function FinancialReports() {
               })}
               <tr className="border-t-2 border-neutral-300 bg-neutral-50">
                 <td className="p-4 text-neutral-900">Total</td>
-                <td className="p-4 text-right text-neutral-900">${totalRevenue.toLocaleString()}</td>
+                <td className="p-4 text-right text-neutral-900">{currency}{totalRevenue.toLocaleString()}</td>
                 <td className="p-4 text-right text-neutral-900">{totalBookings}</td>
-                <td className="p-4 text-right text-neutral-900">${avgBookingValue}</td>
+                <td className="p-4 text-right text-neutral-900">{currency}{avgBookingValue}</td>
                 <td className="p-4 text-right">
                   <Badge variant="outline">100%</Badge>
                 </td>
@@ -514,7 +515,7 @@ export function FinancialReports() {
                     <td className="p-4 text-neutral-600">{transaction.date}</td>
                     <td className="p-4 text-neutral-900">{transaction.description}</td>
                     <td className="p-4 text-neutral-600">{transaction.category}</td>
-                    <td className="p-4 text-neutral-600">${transaction.amount.toLocaleString()}</td>
+                    <td className="p-4 text-neutral-600">{currency}{transaction.amount.toLocaleString()}</td>
                     <td className="p-4 text-center">
                       <Badge 
                         variant={transaction.status === 'completed' ? 'default' : 'secondary'}
@@ -530,7 +531,7 @@ export function FinancialReports() {
                 <tr>
                   <td colSpan={4} className="p-4 text-right text-neutral-900">Total</td>
                   <td className="p-4 text-right text-neutral-900">
-                    ${transactions.reduce((sum: number, t: Financial) => sum + t.amount, 0).toLocaleString()}
+                    {currency}{transactions.reduce((sum: number, t: Financial) => sum + t.amount, 0).toLocaleString()}
                   </td>
                   <td></td>
                 </tr>

@@ -43,6 +43,7 @@ public class Contract {
    // private String paymentTerms;          // Net 15, Net 30, Due on receipt
 
     private ContractStatus status;        // ACTIVE / EXPIRING / EXPIRED
+    private String notes;
 
     @JsonIgnore
     @ManyToOne

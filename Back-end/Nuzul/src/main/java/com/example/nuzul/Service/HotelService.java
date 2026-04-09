@@ -2,6 +2,7 @@ package com.example.nuzul.Service;
 
 import com.example.nuzul.Api.ApiException;
 import com.example.nuzul.DTOin.HotelRegisterDTO;
+import com.example.nuzul.DTOin.HotelUpdateDTO;
 import com.example.nuzul.Model.Booking;
 import com.example.nuzul.Model.Hotel;
 import com.example.nuzul.Model.User;
@@ -18,6 +19,7 @@ public class HotelService {
 
     private final HotelRepository hotelRepository;
     private final UserRepository userRepository;
+    private final SubscriptionService subscriptionService;
 
     public Long register(HotelRegisterDTO dto, Long userId) {
 
@@ -25,8 +27,8 @@ public class HotelService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        if (!user.getRole().getName().equals("OWNER")) {
-            throw new ApiException("Only OWNER can create a hotel");
+        if (!user.getRole().getName().equals("OWNER") && !Boolean.TRUE.equals(user.getIsAdmin())) {
+            throw new ApiException("Only OWNER or ADMIN can create a hotel");
         }
 
         Hotel hotel = new Hotel();
@@ -43,7 +45,10 @@ public class HotelService {
         hotel.setCreatedAt(LocalDateTime.now());
 
         hotelRepository.save(hotel);
-
+ 
+        // Create a trial subscription for the hotel
+        subscriptionService.createTrialSubscription(hotel);
+ 
         return hotel.getId(); // نرجع hotelId للفرونت
     }
 
@@ -57,6 +62,31 @@ public class HotelService {
     }
 
 
+    public Long updateHotel(Long hotelId, HotelUpdateDTO dto) {
+        Hotel hotel = hotelRepository.findById(hotelId)
+                .orElseThrow(() -> new ApiException("Hotel not found"));
 
+        if (dto.getName() != null && !dto.getName().isBlank()) {
+            hotel.setName(dto.getName());
+        }
+        if (dto.getCountry() != null && !dto.getCountry().isBlank()) {
+            hotel.setCountry(dto.getCountry());
+        }
+        if (dto.getCity() != null && !dto.getCity().isBlank()) {
+            hotel.setCity(dto.getCity());
+        }
+        if (dto.getCurrency() != null && !dto.getCurrency().isBlank()) {
+            hotel.setCurrency(dto.getCurrency());
+        }
+        if (dto.getTimeZone() != null && !dto.getTimeZone().isBlank()) {
+            hotel.setTimeZone(dto.getTimeZone());
+        }
+        if (dto.getTotalRooms() != null) {
+            hotel.setTotalRooms(dto.getTotalRooms());
+        }
+
+        hotelRepository.save(hotel);
+        return hotel.getId();
+    }
 }
 

@@ -3,8 +3,9 @@ import { toast } from 'sonner';
 import { Card } from './ui/card';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
-import { Bed, Users, Wifi, Coffee, Tv, Filter, Upload, Pencil, Trash2 } from 'lucide-react';
+import { Bed, Users, Wifi, Coffee, Tv, Filter, Upload, Pencil, Trash2, Calendar as CalendarIcon, CalendarDays } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "./ui/dialog";
+import { Calendar } from "./ui/calendar";
 import {
   Select,
   SelectContent,
@@ -12,7 +13,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./ui/select";
-import { RoomImport } from './RoomImport';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import type { Room, RoomStatus } from '../types/room';
@@ -24,6 +24,7 @@ import { useParams } from "react-router-dom";
 import bookingService, { mapUiToDto } from "../services/bookingService";
 
 export function Rooms() {
+  const currency = localStorage.getItem('currency') || 'SAR';
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [rooms, setRooms] = useState<Room[]>([]);
@@ -32,6 +33,9 @@ export function Rooms() {
   const [filterStatus, setFilterStatus] = useState<string>('all');
   //const [filterType, setFilterType] = useState<string>('all');
   const [filterType, setFilterType] = useState<number | 'all'>('all');
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [bookings, setBookings] = useState<any[]>([]);
   const [showImport, setShowImport] = useState(false);
   const [addRoomOpen, setAddRoomOpen] = useState(false);
 
@@ -47,7 +51,7 @@ export function Rooms() {
   const [roomTypes, setRoomTypes] = useState<Pricing[]>([]);
   const [selectedRoom, setSelectedRoom] = useState<any>(null);
   const [roomModalOpen, setRoomModalOpen] = useState(false);
-  const [mode, setMode] = useState<"book" | "view" | "edit">("view");
+  const [mode, setMode] = useState<"book" | "view" | "edit" | "calendar">("view");
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [bookStep, setBookStep] = useState<"guest" | "booking">("guest");
   const [guestStepMode, setGuestStepMode] = useState<"select" | "create">("select");
@@ -90,7 +94,6 @@ export function Rooms() {
     guests: 1,
     paymentStatus: "unpaid",
     source: "walk_in",
-    discount: 0,
     notes: "",
     totalAmount: 0,
   };
@@ -100,37 +103,42 @@ export function Rooms() {
   const [newRoomType, setNewRoomType] = useState({
     hotelId: Number(localStorage.getItem("hotelId") || 0),
     basePrice: "" as unknown as number,
-    // peakMultiplier: 1.0,
-    // lowDemandDiscount: 0,
+
   });
   const [isNewRoomTypeDialogOpen, setIsNewRoomTypeDialogOpen] = useState(false);
 
   useEffect(() => {
     setLoading(true);
 
-    roomService
-      .getAll()
-      .then((data: any[]) => {
-        const ui = data.map((r) => ({
+    const fetchRooms = (dateFrom && dateTo) 
+      ? roomService.getAvailable(dateFrom, dateTo)
+      : roomService.getAll();
+
+    Promise.all([
+      fetchRooms,
+      bookingService.getAll()
+    ])
+      .then(([roomsData, bookingsData]) => {
+        const ui = roomsData.map((r: any) => ({
           id: String(r.id),
           number: r.roomNumber,
           roomTypeId: Number(r.roomTypeId ?? r.roomType?.id),
           floor: r.floor,
           capacity: r.capacity,
-          // Use the price as received from the API, fallback to 0 only if undefined/null
           price: r.pricePerNight !== undefined && r.pricePerNight !== null ? Number(r.pricePerNight) : 0,
           status: String(r.status).toLowerCase(),
           amenities: [],
         }));
         setRooms(ui as any);
+        setBookings(bookingsData);
         setError("");
       })
       .catch((err) => {
-        console.error("Rooms fetch error:", err);
-        setError("Failed to load rooms. Please try again later.");
+        console.error("Rooms/Bookings fetch error:", err);
+        setError("Failed to load rooms or bookings. Please try again later.");
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [dateFrom, dateTo]);
 
 
 
@@ -165,8 +173,7 @@ export function Rooms() {
 
   const filteredRooms = rooms.filter(room => {
     const statusMatch = filterStatus === 'all' || room.status === filterStatus;
-    // const typeMatch = filterType === 'all' || room.type === filterType;
-    const typeMatch = filterType === 'all' || room.roomTypeId === filterType
+    const typeMatch = filterType === 'all' || room.roomTypeId === filterType;
     return statusMatch && typeMatch;
   });
 
@@ -209,6 +216,18 @@ export function Rooms() {
 
 
   const isReadOnly = mode === "view";
+
+  const roomBookings = selectedRoom ? bookings.filter((b) => String(b.roomId) === String(selectedRoom.id)) : [];
+  const bookedDates = roomBookings.flatMap(booking => {
+     const dates = [];
+     let current = new Date(booking.checkInDate || booking.checkIn);
+     const end = new Date(booking.checkOutDate || booking.checkOut);
+     while (current <= end) {
+       dates.push(new Date(current));
+       current.setDate(current.getDate() + 1);
+     }
+     return dates;
+  });
 
   // If showing import view, render that instead
   // if (showImport) {
@@ -335,7 +354,7 @@ export function Rooms() {
                         </div>
                       </div>
                       <div className="space-y-2">
-                        <Label>Price per night (£)</Label>
+                        <Label>Price per night ({currency})</Label>
                         <Input
                           type="number"
                           value={newRoom.price}
@@ -414,7 +433,7 @@ export function Rooms() {
 
                   </div>
                   <div className="space-y-2">
-                    <Label>Base Price (£)</Label>
+                    <Label>Base Price ({currency})</Label>
                     <Input
                       type="number"
                       value={newRoomType.basePrice}
@@ -422,27 +441,6 @@ export function Rooms() {
                       min={0}
                     />
                   </div>
-                  {/* <div className="space-y-2">
-                    <Label>Peak Multiplier</Label>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      value={newRoomType.peakMultiplier}
-                      onChange={e => setNewRoomType(f => ({ ...f, peakMultiplier: Number(e.target.value) }))}
-                      min={1}
-                    />
-                  </div> */}
-                  {/* <div className="space-y-2">
-                    <Label>Low Demand Discount (%)</Label>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      value={newRoomType.lowDemandDiscount}
-                      onChange={e => setNewRoomType(f => ({ ...f, lowDemandDiscount: Number(e.target.value) }))}
-                      min={0}
-                      max={100}
-                    />
-                  </div> */}
                   <div className="flex justify-end gap-2 pt-2">
                     <Button variant="outline" onClick={() => setRoomTypeStep('select')}>
                       Cancel
@@ -457,8 +455,6 @@ export function Rooms() {
                             code: newRoomTypeName,
                             description: newRoomTypeName,
                             basePricePerNight: newRoomType.basePrice,
-                            // peakMultiplier: newRoomType.peakMultiplier,
-                            // lowDemandDiscountPercent: newRoomType.lowDemandDiscount,
                           };
                           const created = await pricingService.create(payload);
                           if (created?.id) {
@@ -519,13 +515,6 @@ export function Rooms() {
             <SelectTrigger className="w-40">
               <SelectValue placeholder="Type" />
             </SelectTrigger>
-            {/* <SelectContent>
-              <SelectItem value="all">All Types</SelectItem>
-              <SelectItem value="single">Single</SelectItem>
-              <SelectItem value="double">Double</SelectItem>
-              <SelectItem value="suite">Suite</SelectItem>
-              <SelectItem value="deluxe">Deluxe</SelectItem>
-            </SelectContent> */}
             <SelectContent>
               <SelectItem value="all">All Types</SelectItem>
               {roomTypes.map(rt => (
@@ -534,6 +523,38 @@ export function Rooms() {
             </SelectContent>
 
           </Select>
+
+          <div className="flex items-center gap-2">
+            <CalendarIcon className="w-4 h-4 text-neutral-600" />
+            <Input
+              type="date"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+              className="w-40"
+              placeholder="Check-in"
+            />
+            <span className="text-neutral-400">to</span>
+            <Input
+              type="date"
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+              className="w-40"
+              placeholder="Check-out"
+            />
+            {(dateFrom || dateTo) && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setDateFrom("");
+                  setDateTo("");
+                }}
+                className="text-neutral-500"
+              >
+                Clear Dates
+              </Button>
+            )}
+          </div>
         </div>
       </Card>
 
@@ -557,10 +578,6 @@ export function Rooms() {
                   <div className="flex items-start justify-between mb-3">
                     <div>
                       <p className="text-neutral-900 mb-1">Room {room.number}</p>
-                      {/* <p className="text-neutral-600 capitalize">{room.type}</p> */}
-                      {/* <p className="text-neutral-600 capitalize">
-                        {roomTypes.find(rt => Number(rt.id) === Number(room.roomTypeId))?.code ?? "—"}
-                      </p> */}
                     </div>
                     <Badge variant="outline" className={getStatusColor(room.status)}>
                       {room.status}
@@ -583,19 +600,11 @@ export function Rooms() {
 
 
                   <div className="pt-4 border-t border-neutral-200 flex items-center justify-between">
-                    <span className="text-neutral-900">£{room.price}/night</span>
+                    <span className="text-neutral-900">{currency} {room.price}/night</span>
 
                     <div className="flex gap-2">
                       <Button
                         size="sm"
-                        // onClick={() => {
-                        //   setMode("book");
-                        //   setBookStep("guest");
-                        //   setCreatedGuestId(null);
-                        //   setNewBooking(emptyBooking);
-                        //   setRoomModalOpen(true);
-                        // }}
-
                         onClick={async () => {
                           setSelectedRoom(room);
                           setNewBooking(emptyBooking);
@@ -614,15 +623,14 @@ export function Rooms() {
                             setAllGuests([]);
                           }
                         }}
-
-
-
                       >
                         Book
                       </Button>
 
+
+
                       <Button
-                        variant="outline"
+                        variant="ghost"
                         size="sm"
                         onClick={() => {
                           setSelectedRoom(room);
@@ -659,6 +667,20 @@ export function Rooms() {
                         size="sm"
                         onClick={() => {
                           setSelectedRoom(room);
+                          setMode("calendar");
+                          setRoomModalOpen(true);
+                        }}
+                        className="p-2 text-blue-600 hover:bg-blue-50"
+                        title="View Calendar"
+                      >
+                        <CalendarIcon className="w-4 h-4" />
+                      </Button>
+
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedRoom(room);
                           setDeleteOpen(true);
                         }}
                         className="p-2 hover:bg-red-50"
@@ -679,18 +701,59 @@ export function Rooms() {
 
 
             <Dialog open={roomModalOpen} onOpenChange={setRoomModalOpen}>
-              <DialogContent className="sm:max-w-md">
+              <DialogContent className={mode === "calendar" || (mode === "book" && bookStep === "booking") ? "sm:max-w-lg" : "sm:max-w-md"}>
                 <DialogHeader>
                   <DialogTitle>
                     {mode === "book"
                       ? `Book Room ${selectedRoom?.number ?? ""}`
+                      : mode === "calendar"
+                      ? `Room ${selectedRoom?.number ?? ""} Calendar`
                       : `Room ${selectedRoom?.number ?? ""} Details`}
                   </DialogTitle>
                   <DialogDescription>
-                    {mode === "book" ? "Enter booking details" : "Room information"}
+                    {mode === "book" 
+                      ? "Enter booking details" 
+                      : mode === "calendar"
+                      ? "View reserved dates and incoming bookings"
+                      : "Room information"}
                   </DialogDescription>
                 </DialogHeader>
 
+                {/* View Calendar Mode */}
+                {mode === "calendar" && (
+                  <div className="space-y-4">
+                    <div className="flex justify-center bg-gray-50/50 rounded-lg p-4 border border-gray-100 shadow-sm">
+                       <Calendar
+                         mode="multiple"
+                         selected={bookedDates}
+                         modifiers={{ booked: bookedDates }}
+                         modifiersClassNames={{ booked: "bg-red-100 text-red-700 font-bold line-through decoration-red-600/50 disabled:opacity-100 cursor-not-allowed" }}
+                         className="bg-white rounded-md p-3"
+                       />
+                    </div>
+
+                        <div className="mt-2 border-t pt-2 h-[260px] flex flex-col">
+                           <h4 className="text-sm font-semibold mb-2 flex-shrink-0">Room Bookings</h4>
+                           {roomBookings.length === 0 ? (
+                             <p className="text-sm text-gray-500">No bookings for this room.</p>
+                           ) : (
+                             <ul className="flex-1 space-y-2 overflow-y-auto pr-2 pb-2">
+                               {roomBookings.map((b, i) => (
+                                 <li key={b.id || i} className="text-sm p-3 border rounded-md bg-gray-50 flex flex-col gap-2">
+                                   <div className="flex justify-between items-start">
+                                     <span className="font-semibold text-gray-900">{b.guestName}</span>
+                                     <Badge variant="outline" className={b.status === "CONFIRMED" ? "bg-green-100 text-green-800" : ""}>{b.status}</Badge>
+                                   </div>
+                                   <p className="text-xs text-gray-600 bg-white border border-gray-100 rounded p-1 inline-block w-fit">
+                                     {b.checkInDate || b.checkIn} <span className="font-bold px-1">→</span> {b.checkOutDate || b.checkOut}
+                                   </p>
+                                 </li>
+                               ))}
+                             </ul>
+                           )}
+                        </div>
+                  </div>
+                )}
 
                 {/* {mode === "edit" && selectedRoom && ( */}
                 {(mode === "view" || mode === "edit") && selectedRoom && (
@@ -1007,29 +1070,55 @@ export function Rooms() {
                       </div>
                     </div>
 
-                    {/* Dates */}
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="check-in">Check-in Date</Label>
-                        <Input
-                          id="check-in"
-                          type="date"
-                          value={newBooking.checkIn}
-                          onChange={(e) =>
-                            setNewBooking({ ...newBooking, checkIn: e.target.value })
-                          }
+                    {/* Dates Calendar */}
+                    <div className="space-y-2">
+                      <Label>Select Check-in and Check-out Dates</Label>
+                      <div className="flex justify-center bg-gray-50/50 rounded-lg p-4 border border-gray-100 shadow-sm">
+                        <Calendar
+                          mode="range"
+                          selected={{
+                            from: newBooking.checkIn ? new Date(newBooking.checkIn) : undefined,
+                            to: newBooking.checkOut ? new Date(newBooking.checkOut) : undefined
+                          }}
+                          onSelect={(range) => {
+                            if (!range) {
+                              setNewBooking({ ...newBooking, checkIn: "", checkOut: "" });
+                              return;
+                            }
+                            
+                            // Prevent selecting a range that includes a booked date
+                            if (range.from && range.to) {
+                               const start = range.from;
+                               const end = range.to;
+                               const overlap = bookedDates.some(db => {
+                                 // Ignore time components
+                                 const d = new Date(db.getFullYear(), db.getMonth(), db.getDate()).getTime();
+                                 const s = new Date(start.getFullYear(), start.getMonth(), start.getDate()).getTime();
+                                 const e = new Date(end.getFullYear(), end.getMonth(), end.getDate()).getTime();
+                                 return d >= s && d <= e;
+                               });
+                               if (overlap) {
+                                 toast.error("Selected range overlaps with an existing booking");
+                                 return;
+                               }
+                            }
+
+                            const fromStr = range.from ? new Date(range.from.getTime() - range.from.getTimezoneOffset() * 60000).toISOString().split('T')[0] : "";
+                            const toStr = range.to ? new Date(range.to.getTime() - range.to.getTimezoneOffset() * 60000).toISOString().split('T')[0] : "";
+                            setNewBooking({ 
+                              ...newBooking, 
+                              checkIn: fromStr, 
+                              checkOut: toStr 
+                            });
+                          }}
+                          modifiers={{ booked: bookedDates }}
+                          modifiersClassNames={{ booked: "bg-red-100 text-red-700 font-bold line-through decoration-red-600/50 disabled:opacity-100 cursor-not-allowed" }}
+                          className="bg-white rounded-md p-3"
                         />
                       </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="check-out">Check-out Date</Label>
-                        <Input
-                          id="check-out"
-                          type="date"
-                          value={newBooking.checkOut}
-                          onChange={(e) =>
-                            setNewBooking({ ...newBooking, checkOut: e.target.value })
-                          }
-                        />
+                      <div className="flex gap-4 justify-center text-sm text-gray-500">
+                         <p>Check-in: <span className="font-semibold text-gray-900">{newBooking.checkIn || "Select date"}</span></p>
+                         <p>Check-out: <span className="font-semibold text-gray-900">{newBooking.checkOut || "Select date"}</span></p>
                       </div>
                     </div>
 
@@ -1072,39 +1161,6 @@ export function Rooms() {
                           </SelectContent>
                         </Select>
                       </div>
-                    </div>
-
-                    {/* Discount + Summary */}
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="discount">Discount (optional)</Label>
-                        <Input
-                          id="discount"
-                          type="number"
-                          value={newBooking.discount}
-                          onChange={(e) =>
-                            setNewBooking({ ...newBooking, discount: Number(e.target.value || 0) })
-                          }
-                        />
-                      </div>
-
-                      {/* <div className="space-y-2">
-                        <Label>Summary</Label>
-                        <div className="rounded-md border border-neutral-200 p-3 text-sm text-neutral-700">
-                          <div className="flex justify-between">
-                            <span>Nights</span>
-                            <span>4</span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span>Rate</span>
-                            <span>—</span>
-                          </div>
-                          <div className="flex justify-between font-medium text-neutral-900 pt-2">
-                            <span>Total</span>
-                            <span>400</span>
-                          </div>
-                        </div>
-                      </div> */}
                     </div>
 
                     {/* Notes */}
@@ -1173,9 +1229,9 @@ export function Rooms() {
                             console.log('Booking DTO:', dto); // Print the booking dto before sending
                             //await bookingService.create(dto);
 
-                            const url = await bookingService.create(dto);
-                            if (url) {
-                              window.location.href = url;
+                            const response = await bookingService.create(dto);
+                            if (response && response.message) {
+                              alert(response.message);
                             } else {
                               alert("Phone booking created successfully");
                             }

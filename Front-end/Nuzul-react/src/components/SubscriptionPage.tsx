@@ -27,22 +27,32 @@ interface PricingPlan {
 }
 
 export function SubscriptionPage() {
-  // All state is now local and static
-  const [subscriptionStatus, setSubscriptionStatus] = useState<'trial' | 'active' | 'expired'>('trial');
-  const [trialDaysRemaining, setTrialDaysRemaining] = useState(3);
-  const [selectedPlan, setSelectedPlan] = useState<string>('professional');
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'stripe'>('stripe');
+  const [subscription, setSubscription] = useState<Subscription | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [selectedPlan, setSelectedPlan] = useState<string>('starter');
   const [showCancelDialog, setShowCancelDialog] = useState(false);
 
+  const hotelId = localStorage.getItem('hotelId');
 
-
-
+  useEffect(() => {
+    if (hotelId) {
+      fetch(`/api/v1/subscriptions/current/${hotelId}`, {
+        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` }
+      })
+        .then(res => res.json())
+        .then(data => {
+          setSubscription(data);
+          setLoading(false);
+        })
+        .catch(() => setLoading(false));
+    }
+  }, [hotelId]);
 
   const starterPlan: PricingPlan = {
     id: 'starter',
-    name: 'Price',
+    name: 'Starter',
     price: 249,
-    currency: '£',
+    currency: localStorage.getItem('currency') || 'SAR',
     features: [
       'Booking Management',
       'Room Management',
@@ -58,25 +68,38 @@ export function SubscriptionPage() {
   };
 
   const selectedPlanData = starterPlan;
-  const isExpired = subscriptionStatus === 'expired';
-  const isActive = subscriptionStatus === 'active';
+
+  if (loading) return <div className="p-8 text-center text-[#0F2A44]">Loading subscription details...</div>;
+  if (!subscription) return <div className="p-8 text-center text-[#0F2A44]">No subscription found. Please contact support.</div>;
+
+  const subscriptionStatus = subscription.status.toLowerCase() as any;
+  const trialDaysRemaining = subscription.trialDaysRemaining ?? (subscription as any).trial_days_remaining ?? 0;
+  const isExpired = subscription.status === 'EXPIRED' || subscription.status === 'CANCELLED';
+  const isActive = subscription.status === 'ACTIVE';
 
   // Calculate trial progress percentage
   const trialProgress = ((14 - trialDaysRemaining) / 14) * 100;
 
   const handleCheckout = async () => {
     try {
-      const endpoint = "/api/payments/checkout";
+      const endpoint = "/api/v1/payments/checkout";
 
       const response = await fetch(endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ planId: selectedPlan })
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${localStorage.getItem("token")}`
+        },
+        body: JSON.stringify({
+          planId: selectedPlan,
+          hotelId: hotelId,
+          subscriptionId: subscription.id
+        })
       });
 
       const data = await response.json();
       if (data.url) window.location.href = data.url;
-      else alert("Failed to start payment");
+      else alert(data.message || "Failed to start payment");
     } catch (e) {
       alert("Something went wrong");
     }
@@ -88,7 +111,7 @@ export function SubscriptionPage() {
   return (
     <div className="min-h-screen bg-[#F4F6F8]">
       <div className="max-w-7xl mx-auto px-6 py-8">{/* Trial Progress Bar - Only show during trial */}
-        {subscriptionStatus === 'trial' && (
+        {subscription.status === 'TRIAL' && (
           <div className="bg-white rounded-xl p-6 mb-6 border border-gray-200">
             <div className="flex items-center justify-between mb-3">
               <div>
@@ -126,9 +149,13 @@ export function SubscriptionPage() {
 
             <AlertTriangle className="w-6 h-6 flex-shrink-0 mt-0.5" />
             <div className="flex-1">
-              <h3 className="font-semibold mb-2">Your trial has expired</h3>
+              <h3 className="font-semibold mb-2">
+                {subscription.status === 'CANCELLED' ? 'Your subscription is cancelled' : 'Your trial has expired'}
+              </h3>
               <p className="text-white/90 mb-4">
-                Your account has been locked. Please select a plan and complete payment to restore access to all features.
+                {subscription.status === 'CANCELLED'
+                  ? 'Your subscription has been cancelled and access is locked. Please reactivate your plan to restore access.'
+                  : 'Your account has been locked. Please select a plan and complete payment to restore access to all features.'}
               </p>
               <div className="flex items-center gap-3">
                 <Lock className="w-4 h-4" />
@@ -181,7 +208,7 @@ export function SubscriptionPage() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         <CreditCard className="w-5 h-5 text-gray-600" />
-                        <span className="font-medium text-[#0F2A44]">Stripe (Card / Apple Pay)</span>
+                        <span className="font-medium text-[#0F2A44]">Stripe (Card)</span>
                       </div>
                       <Check className="w-5 h-5 text-[#2E8B57]" />
                     </div>
@@ -216,7 +243,10 @@ export function SubscriptionPage() {
                   <p className="text-gray-600 mb-6">
                     Get a custom quote tailored to your hotel's needs
                   </p>
-                  <Button className="bg-[#0F2A44] hover:bg-[#1a3d5f]">
+                  <Button 
+                    className="bg-[#0F2A44] hover:bg-[#1a3d5f]"
+                    onClick={() => window.location.href = "mailto:ayh92000@gmail.com?subject=Enterprise Plan Inquiry"}
+                  >
                     Schedule a Call
                   </Button>
                 </div>
@@ -265,21 +295,6 @@ export function SubscriptionPage() {
                 <h3 className="font-semibold text-[#0F2A44] mb-4">Manage Subscription</h3>
 
                 <div className="space-y-3">
-                  <button className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors">
-                    <div className="flex items-center gap-3">
-                      <Calendar className="w-5 h-5 text-gray-600" />
-                      <span className="text-[#0F2A44]">Change Plan</span>
-                    </div>
-                    <ChevronDown className="w-5 h-5 text-gray-400" />
-                  </button>
-
-                  <button className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors">
-                    <div className="flex items-center gap-3">
-                      <FileText className="w-5 h-5 text-gray-600" />
-                      <span className="text-[#0F2A44]">View Invoices</span>
-                    </div>
-                    <ChevronDown className="w-5 h-5 text-gray-400" />
-                  </button>
 
                   <button
                     onClick={() => setShowCancelDialog(true)}
@@ -315,47 +330,14 @@ export function SubscriptionPage() {
               <p className="text-white/100 text-sm mb-4">
                 Our support team is here to help you get the most out of Maskan.
               </p>
-              <Button variant="outline" className="w-full border-white text-[#0F2A44] hover:bg-white hover:text-[#0F2A44]">
+              <Button 
+                variant="outline" 
+                className="w-full border-white text-[#0F2A44] hover:bg-white hover:text-[#0F2A44]"
+                onClick={() => window.location.href = "mailto:ayh92000@gmail.com"}
+              >
                 Contact Support
               </Button>
             </div>
-          </div>
-        </div>
-
-        {/* Testing Controls */}
-        <div className="mt-8 p-6 bg-gray-100 rounded-xl border-2 border-dashed border-gray-300">
-          <h3 className="font-semibold text-gray-700 mb-4">Testing Controls (Dev Only)</h3>
-          <div className="flex flex-wrap gap-3">
-            <Button
-              variant="outline"
-              onClick={() => {
-                setSubscriptionStatus('trial');
-                setTrialDaysRemaining(3);
-              }}
-            >
-              Set Trial (3 days)
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setSubscriptionStatus('trial');
-                setTrialDaysRemaining(0);
-              }}
-            >
-              Set Trial (Expires Today)
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => setSubscriptionStatus('expired')}
-            >
-              Set Expired
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => setSubscriptionStatus('active')}
-            >
-              Set Active
-            </Button>
           </div>
         </div>
       </div>
@@ -387,7 +369,7 @@ export function SubscriptionPage() {
                 className="flex-1 bg-[#C94C4C] hover:bg-[#a33e3e]"
                 onClick={() => {
                   setShowCancelDialog(false);
-                  setSubscriptionStatus('expired');
+                  // setSubscriptionStatus('expired');
                 }}
               >
                 Cancel Anyway

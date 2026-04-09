@@ -2,6 +2,7 @@ package com.example.nuzul.Controller;
 
 import com.example.nuzul.Api.ApiResponse;
 import com.example.nuzul.DTOin.HotelRegisterDTO;
+import com.example.nuzul.DTOin.HotelUpdateDTO;
 import com.example.nuzul.Service.HotelService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -28,5 +29,11 @@ public class HotelController {
     @GetMapping("/get/{id}")
     public ResponseEntity<?> getHotel(@PathVariable Long id ) {
         return ResponseEntity.status(HttpStatus.OK).body(hotelService.getHotelById(id));
+    }
+
+    @PutMapping("/update/{id}")
+    public ResponseEntity<?> updateHotel(@PathVariable Long id, @Valid @RequestBody HotelUpdateDTO hotelDTO) {
+        hotelService.updateHotel(id, hotelDTO);
+        return ResponseEntity.ok(new ApiResponse("Hotel details updated successfully"));
     }
 }

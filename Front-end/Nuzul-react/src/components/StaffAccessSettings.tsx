@@ -52,7 +52,7 @@ type TabType = 'accounts' | 'roles' | 'navigation';
 export function StaffAccessSettings() {
       // تعديل الحساب
       const [editStaffId, setEditStaffId] = useState<number | null>(null);
-      const [editStaffData, setEditStaffData] = useState<{ firstName: string; lastName: string; employeeId: string; roleId: number }>({ firstName: '', lastName: '', employeeId: '', roleId: 1 });
+      const [editStaffData, setEditStaffData] = useState<{ firstName: string; lastName: string; email: string; employeeId: string; roleId: number }>({ firstName: '', lastName: '', email: '', employeeId: '', roleId: 1 });
 
       const loadStaffAccounts = () => {
         const ownerId = Number(localStorage.getItem("userId")) || 1;
@@ -65,14 +65,15 @@ export function StaffAccessSettings() {
         setEditStaffData({
           firstName: staff.firstName,
           lastName: staff.lastName,
-          employeeId: staff.employeeId,
+          email: staff.email,
+          employeeId: staff.employeeId || '',
           roleId: staff.role?.id || 1,
         });
         setShowAddStaff(false);
       };
 
       const handleSaveEditStaff = () => {
-        if (!editStaffData.firstName || !editStaffData.lastName || !editStaffData.employeeId) {
+        if (!editStaffData.firstName || !editStaffData.lastName || !editStaffData.email || !editStaffData.employeeId) {
           toast.error('Please fill in all required fields');
           return;
         }
@@ -80,6 +81,7 @@ export function StaffAccessSettings() {
         staffAccountService.update(editStaffId!, {
           firstName: editStaffData.firstName,
           lastName: editStaffData.lastName,
+          email: editStaffData.email,
           employeeId: editStaffData.employeeId,
           roleId: editStaffData.roleId,
         }, ownerId)
@@ -87,7 +89,7 @@ export function StaffAccessSettings() {
             toast.success('Staff account updated');
             loadStaffAccounts();
             setEditStaffId(null);
-            setEditStaffData({ firstName: '', lastName: '', employeeId: '', roleId: 1 });
+            setEditStaffData({ firstName: '', lastName: '', email: '', employeeId: '', roleId: 1 });
           })
           .catch(() => toast.error('Failed to update staff account'));
       };
@@ -140,6 +142,7 @@ export function StaffAccessSettings() {
   const [staffAccounts, setStaffAccounts] = useState<StaffResponseDTO[]>([]);
 
   const [newStaff, setNewStaff] = useState({
+    email: '',
     employeeId: '',
     firstName: '',
     lastName: '',
@@ -167,7 +170,11 @@ export function StaffAccessSettings() {
     const ownerId = Number(localStorage.getItem("userId")) || 1;
     staffAccountService.getAll(ownerId).then(setStaffAccounts);
     roleService.getAll().then((all) => {
-    setRoles(all.filter((r: any) => !r.isGlobal)); // يخفي OWNER
+      const filtered = all.filter((r: any) => !r.isGlobal);
+      setRoles(filtered);
+      if (filtered.length > 0) {
+        setNewStaff(prev => ({ ...prev, role: filtered[0].name }));
+      }
     });
 
     navigationService.getAll().then((pages) => {
@@ -183,14 +190,26 @@ export function StaffAccessSettings() {
 
   // Staff Account Functions
   const handleAddStaff = () => {
-    if (!newStaff.employeeId || !newStaff.firstName || !newStaff.lastName || !newStaff.password) {
+    if (!newStaff.email || !newStaff.employeeId || !newStaff.firstName || !newStaff.lastName || !newStaff.password) {
       toast.error('Please fill in all required fields');
+      return;
+    }
+    
+    // Validate minimal email
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newStaff.email)) {
+      toast.error('Please enter a valid email address');
+      return;
+    }
+
+    if (newStaff.password.length < 8) {
+      toast.error('Password must be at least 8 characters');
       return;
     }
 
     // إضافة الموظف عبر الـ API
     const ownerId = Number(localStorage.getItem("userId")) || 1;
     staffAccountService.create({
+      email: newStaff.email,
       employeeId: newStaff.employeeId,
       password: newStaff.password,
       firstName: newStaff.firstName.split(' ')[0] || newStaff.firstName,
@@ -201,7 +220,7 @@ export function StaffAccessSettings() {
         toast.success(`Staff account created for ${newStaff.firstName} ${newStaff.lastName}`);
         staffAccountService.getAll(ownerId).then(setStaffAccounts);
         setShowAddStaff(false);
-        setNewStaff({ employeeId: '', firstName: '', lastName: '', password: '', role: 'Housekeeping' });
+        setNewStaff({ email: '', employeeId: '', firstName: '', lastName: '', password: '', role: 'Housekeeping' });
       })
       .catch(() => toast.error('Failed to create staff account'));
   };
@@ -375,7 +394,7 @@ export function StaffAccessSettings() {
               </div>
               <div className="flex-1">
                 <h3 className="text-neutral-900 mb-2">Staff Account Management</h3>
-                <p className="text-neutral-600">Create staff accounts using Employee ID and PIN/Password. No phone number required. Assign roles and enable/disable access as needed.</p>
+                <p className="text-neutral-600">Create staff accounts using Email Address and Password. Assign roles and enable/disable access as needed.</p>
               </div>
               <Button
                 onClick={() => setShowAddStaff(!showAddStaff)}
@@ -393,9 +412,18 @@ export function StaffAccessSettings() {
               <h3 className="text-neutral-900 mb-4">Create New Staff Account</h3>
               <div className="grid md:grid-cols-2 gap-4 mb-6">
                 <div>
+                  <Label className="mb-2">Email Address *</Label>
+                  <Input
+                    type="email"
+                    placeholder="john@example.com"
+                    value={newStaff.email}
+                    onChange={(e) => setNewStaff({ ...newStaff, email: e.target.value })}
+                  />
+                </div>
+                <div>
                   <Label className="mb-2">Employee ID *</Label>
                   <Input
-                    placeholder="EMP005"
+                    placeholder="EMP-001"
                     value={newStaff.employeeId}
                     onChange={(e) => setNewStaff({ ...newStaff, employeeId: e.target.value })}
                   />
@@ -417,25 +445,41 @@ export function StaffAccessSettings() {
                   />
                 </div>
                 <div>
-                  <Label className="mb-2">Password / PIN *</Label>
+                  <Label className="mb-2">Password *</Label>
                   <Input
                     type="password"
-                    placeholder="Enter password or 4-digit PIN"
+                    placeholder="Enter an 8+ character password"
                     value={newStaff.password}
                     onChange={(e) => setNewStaff({ ...newStaff, password: e.target.value })}
                   />
                 </div>
-                <div>
-                  <Label className="mb-2">Role *</Label>
-                  <select
-                    className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F2A44]"
-                    value={newStaff.role}
-                    onChange={(e) => setNewStaff({ ...newStaff, role: e.target.value })}
-                  >
-                    {roles.map(role => (
-                      <option key={role.id} value={role.name}>{role.name}</option>
-                    ))}
-                  </select>
+                <div className="md:col-span-2">
+                  <Label className="mb-3 block">Role *</Label>
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                    {roles.map((role) => {
+                      const isSelected = newStaff.role === role.name;
+                      return (
+                        <button
+                          key={role.id}
+                          type="button"
+                          onClick={() => setNewStaff({ ...newStaff, role: role.name })}
+                          className={`
+                            px-4 py-3 rounded-lg border-2 text-left transition-all flex flex-col gap-1
+                            ${isSelected
+                              ? 'border-[#0F2A44] bg-[#0F2A44]/5'
+                              : 'border-neutral-200 hover:border-[#0F2A44]/30 hover:bg-neutral-50'
+                            }
+                          `}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className={`font-medium ${isSelected ? 'text-[#0F2A44]' : 'text-neutral-900'}`}>{role.name}</span>
+                            {isSelected && <CheckCircle2 className="w-4 h-4 text-[#0F2A44]" />}
+                          </div>
+                          <span className="text-xs text-neutral-500 line-clamp-1">{role.description || 'Access assigned via this role'}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
@@ -486,8 +530,8 @@ export function StaffAccessSettings() {
                         </div>
                         <div className="flex items-center gap-4 text-neutral-600">
                           <span className="flex items-center gap-1">
-                            <Key className="w-4 h-4" />
-                            {staff.employeeId}
+                            {/* Replaced Key with Mail or using plain text depending on imports, but text works well fallback*/}
+                            Email: {staff.email} | EMP ID: {staff.employeeId}
                           </span>
                         </div>
                       </div>
@@ -544,6 +588,14 @@ export function StaffAccessSettings() {
                   />
                 </div>
                 <div>
+                  <Label className="mb-2">Email Address *</Label>
+                  <Input
+                    type="email"
+                    value={editStaffData.email}
+                    onChange={e => setEditStaffData({ ...editStaffData, email: e.target.value })}
+                  />
+                </div>
+                <div>
                   <Label className="mb-2">Employee ID *</Label>
                   <Input
                     value={editStaffData.employeeId}
@@ -551,16 +603,32 @@ export function StaffAccessSettings() {
                   />
                 </div>
                 <div>
-                  <Label className="mb-2">Role *</Label>
-                  <select
-                    className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F2A44]"
-                    value={editStaffData.roleId}
-                    onChange={e => setEditStaffData({ ...editStaffData, roleId: Number(e.target.value) })}
-                  >
-                    {roles.map(role => (
-                      <option key={role.id} value={role.id}>{role.name}</option>
-                    ))}
-                  </select>
+                  <Label className="mb-3 block">Role *</Label>
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                    {roles.map((role) => {
+                      const isSelected = Number(editStaffData.roleId) === Number(role.id);
+                      return (
+                        <button
+                          key={role.id}
+                          type="button"
+                          onClick={() => setEditStaffData({ ...editStaffData, roleId: Number(role.id) })}
+                          className={`
+                            px-4 py-3 rounded-lg border-2 text-left transition-all flex flex-col gap-1
+                            ${isSelected
+                              ? 'border-blue-600 bg-blue-50'
+                              : 'border-neutral-200 hover:border-blue-300 hover:bg-neutral-50'
+                            }
+                          `}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className={`font-medium ${isSelected ? 'text-blue-600' : 'text-neutral-900'}`}>{role.name}</span>
+                            {isSelected && <CheckCircle2 className="w-4 h-4 text-blue-600" />}
+                          </div>
+                          <span className="text-xs text-neutral-500 line-clamp-1">{role.description || 'Permissions update accordingly'}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
               <div className="flex gap-3">

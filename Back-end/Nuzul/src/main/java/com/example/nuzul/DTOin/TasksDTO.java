@@ -39,6 +39,8 @@ public class TasksDTO {
 //    @NotNull(message = "Assigned staff cannot be null")
     private Long assignedTo;
 
+    private Long contractId;
+
 //    @NotEmpty(message = "Reported person cannot be null")
     private String reportedBy;    // اسم الموظف
 

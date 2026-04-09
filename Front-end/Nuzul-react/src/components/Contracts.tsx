@@ -24,7 +24,8 @@ type ModalType = 'details' | 'renew' | 'create' | null;
 
 
 export function Contracts() {
-    const [deleteOpen, setDeleteOpen] = useState(false);
+  const currency = localStorage.getItem('currency') || 'SAR';
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [contracts, setContracts] = useState<Contract[]>([]);
@@ -37,28 +38,44 @@ export function Contracts() {
   const [mode, setMode] = useState<"view" | "edit">("view");
 
   useEffect(() => {
-  setLoading(true);
+    setLoading(true);
 
-  contractService
-    .getAll()
-    .then((data: any[]) => {
-      const mapped = Array.isArray(data)
-        ? data.map(c => ({
-            ...c,
-            hotelId: c.hotel?.id, // 👈 الحل الحقيقي
-          }))
-        : [];
+    contractService
+      .getAll()
+      .then((data: any[]) => {
+        const now = new Date();
+        const mapped = Array.isArray(data)
+          ? data.map(c => {
+            // Auto Status Logic
+            const endDate = new Date(c.endDate);
+            const diffDays = Math.ceil((endDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
 
-      setContracts(mapped);
-      setError("");
-    })
-    .catch(() => {
-      setError("Failed to load contracts. Please try again later.");
-    })
-    .finally(() => {
-      setLoading(false);
-    });
-}, []);
+            let autoStatus = c.status;
+            if (c.status !== 'TERMINATED') {
+              if (diffDays < 0) autoStatus = 'EXPIRED';
+              else if (diffDays <= 30) autoStatus = 'EXPIRING';
+              else autoStatus = 'ACTIVE';
+            }
+
+            return {
+              ...c,
+              hotelId: c.hotel?.id,
+              status: autoStatus
+            };
+          })
+          : [];
+
+        setContracts(mapped);
+        setError("");
+      })
+      .catch((err) => {
+        console.error("Fetch contracts error:", err);
+        setError("Failed to load contracts. Please try again later.");
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }, []);
 
 
   if (loading) {
@@ -119,12 +136,14 @@ export function Contracts() {
 
 
   const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'active':
+    const s = (status || "").toUpperCase();
+    switch (s) {
+      case 'ACTIVE':
         return <CheckCircle2 className="w-4 h-4" />;
-      case 'expired':
+      case 'EXPIRED':
+      case 'TERMINATED':
         return <AlertCircle className="w-4 h-4" />;
-      case 'pending':
+      case 'EXPIRING':
         return <Clock className="w-4 h-4" />;
       default:
         return null;
@@ -132,12 +151,14 @@ export function Contracts() {
   };
 
   const getStatusVariant = (status: string): 'default' | 'outline' | 'destructive' => {
-    switch (status) {
-      case 'active':
+    const s = (status || "").toUpperCase();
+    switch (s) {
+      case 'ACTIVE':
         return 'default';
-      case 'expiring-soon':
+      case 'EXPIRING':
         return 'outline';
-      case 'expired':
+      case 'EXPIRED':
+      case 'TERMINATED':
         return 'destructive';
       default:
         return 'outline';
@@ -157,7 +178,7 @@ export function Contracts() {
 
   const isReadOnly = mode === "view";
 
- // console.log(contracts, Array.isArray(contracts));
+  // console.log(contracts, Array.isArray(contracts));
 
 
   return (
@@ -257,6 +278,25 @@ export function Contracts() {
                     </SelectContent>
                   </Select>
                 </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="status">Status</Label>
+                  <Select
+                    value={selectedContract.status}
+                    onValueChange={(value) => setSelectedContract({ ...selectedContract, status: value as any })}
+                    disabled={isReadOnly}
+                  >
+                    <SelectTrigger id="status">
+                      <SelectValue placeholder="Select status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ACTIVE">Active</SelectItem>
+                      <SelectItem value="EXPIRING">Expiring Soon</SelectItem>
+                      <SelectItem value="EXPIRED">Expired</SelectItem>
+                      <SelectItem value="TERMINATED">Terminated</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
 
               {/* Contact Name + Email */}
@@ -343,7 +383,7 @@ export function Contracts() {
               {/* Value + Status */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Total Value (£)</Label>
+                  <Label>Total Value ({currency})</Label>
                   <Input
                     disabled={isReadOnly}
 
@@ -417,7 +457,7 @@ export function Contracts() {
                           const { id, ...payload } = selectedContract;
                           // إذا hotelId غير موجود أو null، خذه من localStorage
                           const hotelId = selectedContract.hotelId ?? Number(localStorage.getItem("hotelId") || 0);
-                          
+
                           await contractService.update(String(id), {
                             ...payload,
                             hotelId,
@@ -444,15 +484,116 @@ export function Contracts() {
             </div>
           )}
 
-          {/* RENEW */}
+          {/* RENEW UI (Redirect to Email) */}
           {selectedContract && modalType === "renew" && (
-            <div className="space-y-3 text-sm">
-              <p>
-                Are you sure you want to renew the contract with <b>{selectedContract.vendorName}</b>?
+            <div className="space-y-4 pt-2">
+              <p className="text-neutral-600">
+                You are about to renew the contract with <span className="font-semibold text-neutral-900">{selectedContract.vendorName}</span>.
+                This will open your email client to send a renewal request to <span className="font-semibold text-blue-600">{selectedContract.contactEmail}</span>.
               </p>
+
+              <div className="bg-neutral-50 p-4 rounded-lg space-y-2">
+                <p className="text-xs text-neutral-500 uppercase font-bold">Email Preview</p>
+                <div className="text-sm space-y-1">
+                  <p><span className="text-neutral-400">To:</span> {selectedContract.contactEmail}</p>
+                  <p><span className="text-neutral-400">Subject:</span> Contract Renewal Request - {selectedContract.vendorName}</p>
+                  <p className="pt-2 italic text-neutral-500">
+                    Dear {selectedContract.contactPerson}, we would like to discuss the renewal of our {selectedContract.contractType.toLowerCase()} contract...
+                  </p>
+                </div>
+              </div>
+
               <div className="flex gap-2">
                 <Button variant="outline" className="flex-1" onClick={closeModal}>Cancel</Button>
-                <Button className="flex-1" onClick={closeModal}>Confirm</Button>
+                <Button
+                  className="flex-1"
+                  onClick={() => {
+                    const subject = encodeURIComponent(`Contract Renewal Request - ${selectedContract.vendorName}`);
+                    const body = encodeURIComponent(`Dear ${selectedContract.contactPerson},\n\nWe would like to formally request a discussion regarding the renewal of our current ${selectedContract.contractType.toLowerCase()} contract which is set to end on ${new Date(selectedContract.endDate).toLocaleDateString()}.\n\nPlease let us know when you are available to discuss the next steps.\n\nBest regards,\nManage Management`);
+                    window.location.href = `mailto:${selectedContract.contactEmail}?subject=${subject}&body=${body}`;
+                    closeModal();
+                  }}
+                >
+                  Confirm & Open Email
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* VIEW DETAILS (Read-only UI) */}
+          {selectedContract && modalType === "details" && mode === "view" && (
+            <div className="space-y-6 pt-2">
+              <div className="grid grid-cols-2 gap-6">
+                <div>
+                  <Label className="text-neutral-500">Vendor Name</Label>
+                  <p className="text-lg font-semibold text-neutral-900">{selectedContract.vendorName}</p>
+                </div>
+                <div>
+                  <Label className="text-neutral-500">Contract Type</Label>
+                  <p className="text-lg font-semibold text-neutral-900">{selectedContract.contractType}</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-6">
+                <div>
+                  <Label className="text-neutral-500">Contact Person</Label>
+                  <p className="font-medium text-neutral-900">{selectedContract.contactPerson}</p>
+                </div>
+                <div>
+                  <Label className="text-neutral-500">Email Address</Label>
+                  <p className="font-medium text-blue-600 underline">{selectedContract.contactEmail}</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-6">
+                <div>
+                  <Label className="text-neutral-500">Phone Number</Label>
+                  <p className="font-medium text-neutral-900">{selectedContract.contactPhone}</p>
+                </div>
+                <div>
+                  <Label className="text-neutral-500">Status</Label>
+                  <div className="pt-1">
+                    <Badge variant={getStatusVariant(selectedContract.status)}>
+                      {selectedContract.status}
+                    </Badge>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-6">
+                <div>
+                  <Label className="text-neutral-500">Start Date</Label>
+                  <p className="font-medium text-neutral-900">{new Date(selectedContract.startDate).toLocaleDateString()}</p>
+                </div>
+                <div>
+                  <Label className="text-neutral-500">End Date</Label>
+                  <p className="font-medium text-neutral-900">{new Date(selectedContract.endDate).toLocaleDateString()}</p>
+                </div>
+              </div>
+
+              <div>
+                <Label className="text-neutral-500">Description</Label>
+                <p className="text-neutral-700 bg-neutral-50 p-3 rounded-md mt-1 italic border border-neutral-100">
+                  {selectedContract.description || "No description provided."}
+                </p>
+              </div>
+
+              <div>
+                <Label className="text-neutral-500">Total Value ({currency})</Label>
+                <p className="text-xl font-bold text-neutral-900">
+                  {currency} {Number(selectedContract.totalValue).toLocaleString()}
+                </p>
+              </div>
+
+              <div>
+                <Label className="text-neutral-500">Notes</Label>
+                <p className="text-neutral-700 whitespace-pre-wrap bg-neutral-50 p-3 rounded-md mt-1 border border-neutral-100">
+                  {selectedContract.notes || "No notes available."}
+                </p>
+              </div>
+
+              <div className="flex justify-end pt-4 border-t">
+                <Button variant="outline" onClick={closeModal} className="px-8">Close</Button>
               </div>
             </div>
           )}
@@ -554,7 +695,7 @@ export function Contracts() {
             </div>
             <div>
               <p className="text-neutral-600">Active Value</p>
-              <p className="text-neutral-900">£{(stats.totalValue / 1000).toFixed(0)}k</p>
+              <p className="text-neutral-900">{currency} {(stats.totalValue / 1000).toFixed(0)}k</p>
             </div>
           </div>
         </Card>
@@ -584,23 +725,23 @@ export function Contracts() {
               All
             </Button>
             <Button
-              variant={filterStatus === 'active' ? 'default' : 'outline'}
+              variant={filterStatus === 'ACTIVE' ? 'default' : 'outline'}
               size="sm"
-              onClick={() => setFilterStatus('active')}
+              onClick={() => setFilterStatus('ACTIVE')}
             >
               Active
             </Button>
             <Button
-              variant={filterStatus === 'expiring-soon' ? 'default' : 'outline'}
+              variant={filterStatus === 'EXPIRING' ? 'default' : 'outline'}
               size="sm"
-              onClick={() => setFilterStatus('expiring-soon')}
+              onClick={() => setFilterStatus('EXPIRING')}
             >
               Expiring
             </Button>
             <Button
-              variant={filterStatus === 'expired' ? 'default' : 'outline'}
+              variant={filterStatus === 'EXPIRED' ? 'default' : 'outline'}
               size="sm"
-              onClick={() => setFilterStatus('expired')}
+              onClick={() => setFilterStatus('EXPIRED')}
             >
               Expired
             </Button>
@@ -660,17 +801,17 @@ export function Contracts() {
                     <span>Contract Value</span>
                   </div>
                   {/* <p className="text-neutral-900">${contract.value.toLocaleString()}</p> */}
-                  <p className="text-neutral-900">£{contract.totalValue.toLocaleString()}</p>
+                  <p className="text-neutral-900">{currency}{contract.totalValue.toLocaleString()}</p>
                 </div>
               </div>
 
               {/* Notes */}
-              {contract.notes && (
+              {/* {contract.notes && (
                 <div>
                   <p className="text-neutral-600 mb-1">Notes</p>
                   <p className="text-neutral-900">{contract.notes}</p>
                 </div>
-              )}
+              )} */}
 
               {/* Actions */}
               <div className="flex gap-2 pt-2">

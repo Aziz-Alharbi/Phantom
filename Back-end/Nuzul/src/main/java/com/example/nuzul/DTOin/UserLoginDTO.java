@@ -19,11 +19,11 @@ public class UserLoginDTO {
     @Email(message = "Email is not valid")
     private String email;
 
-    @NotEmpty(message = "Password cannot be null")
     private String password;
-
     private String employeeId;
-
-
+    private Long hotelId;
 }
+
+
+
 

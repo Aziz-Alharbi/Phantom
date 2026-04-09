@@ -12,10 +12,11 @@ import type { Guest, GuestStatus } from '../types/guest';
 import guestService from '../services/guestService';
 
 
-type ModalType = 'details' | 'checkout' | null;
+type ModalType = 'details' | 'checkout' | 'create' | null;
 
 
 export function Guests() {
+  const currency = localStorage.getItem('currency') || 'SAR';
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [guests, setGuests] = useState<Guest[]>([]);
@@ -34,14 +35,24 @@ export function Guests() {
     name: "",
     email: "",
     phone: "",
-    //checkIn: "",
-    //checkOut: "",
     roomNumber: "",
     status: "active",
     totalStays: 0,
     totalSpent: 0,
     notes: "",
   };
+
+  const mapBackendGuestToUi = (g: any): Guest => ({
+    id: String(g.id ?? ""),
+    name: String(g.fullName ?? g.name ?? ""),
+    email: String(g.email ?? ""),
+    phone: String(g.phone ?? ""),
+    roomNumber: String(g.roomNumber ?? ""),
+    status: (g.status === "CHECKED_OUT" || g.status === "checked-out") ? "checked-out" : "active",
+    totalStays: Number(g.totalStays ?? 0),
+    totalSpent: Number(g.totalSpent ?? 0),
+    notes: String(g.notes ?? ""),
+  });
   const [newGuest, setNewGuest] = useState<Guest>(emptyGuest);
 
   useEffect(() => {
@@ -50,7 +61,8 @@ export function Guests() {
     guestService
       .getAll()
       .then((data) => {
-        setGuests(data);
+        const mapped = Array.isArray(data) ? data.map(mapBackendGuestToUi) : [];
+        setGuests(mapped);
         setError("");
       })
       .catch(() => {
@@ -118,10 +130,10 @@ export function Guests() {
     const q = searchTerm.toLowerCase();
 
     const matchesSearch =
-      g.name.toLowerCase().includes(q) ||
-      g.email.toLowerCase().includes(q) ||
-      g.phone.includes(searchTerm) ||
-      g.roomNumber.includes(searchTerm);
+      (g.name || "").toLowerCase().includes(q) ||
+      (g.email || "").toLowerCase().includes(q) ||
+      (g.phone || "").includes(searchTerm) ||
+      (g.roomNumber || "").includes(searchTerm);
 
     const matchesStatus = filterStatus === "all" ? true : g.status === filterStatus;
 
@@ -129,8 +141,10 @@ export function Guests() {
   });
 
 
-  const getInitials = (name: string) =>
-    name.split(' ').map(n => n[0]).join('').toUpperCase();
+  const getInitials = (name: string) => {
+    if (!name || typeof name !== 'string') return "?";
+    return name.split(' ').map(n => n[0]).filter(Boolean).join('').toUpperCase();
+  };
 
   const handleConfirmCheckout = () => {
     // هنا تحط منطق الـ checkout (API) لاحقاً
@@ -188,36 +202,38 @@ export function Guests() {
             <DialogTitle>
               {modalType === "checkout"
                 ? "Confirm Check Out"
-                : mode === "edit"
-                  ? "Edit Guest"
-                  : "Guest Details"}
+                : modalType === "create"
+                  ? "Create Guest"
+                  : mode === "edit"
+                    ? "Edit Guest"
+                    : "Guest Details"}
             </DialogTitle>
-
+            <DialogDescription className="sr-only">
+              Dialog description
+            </DialogDescription>
           </DialogHeader>
 
-          {selectedGuest && modalType === "details" ? (
-            mode === "edit" ? (
-              // ✅ EDIT ONLY
+          {selectedGuest && (modalType === "details" || modalType === "create") ? (
+            (mode === "edit" || modalType === "create") ? (
+              // ✅ CREATE or EDIT
               <div className="space-y-3">
                 <Input
+                  placeholder="Full Name"
                   value={selectedGuest.name}
                   onChange={(e) => setSelectedGuest({ ...selectedGuest, name: e.target.value })}
                 />
                 <Input
+                  placeholder="Email Address"
                   value={selectedGuest.email}
                   onChange={(e) => setSelectedGuest({ ...selectedGuest, email: e.target.value })}
                 />
                 <Input
+                  placeholder="Phone Number"
                   value={selectedGuest.phone}
                   onChange={(e) => setSelectedGuest({ ...selectedGuest, phone: e.target.value })}
                 />
-                {/* <Input
-                  value={selectedGuest.roomNumber}
-                  onChange={(e) => setSelectedGuest({ ...selectedGuest, roomNumber: e.target.value })}
-                /> */}
 
                 <div className="flex gap-2 pt-2">
-
                   <Button
                     variant="outline"
                     className="flex-1"
@@ -243,19 +259,37 @@ export function Guests() {
                       }
 
                       try {
-                        await guestService.update(Number(selectedGuest.id), selectedGuest);
-                        setGuests(prev =>
-                          prev.map(g => (g.id === selectedGuest.id ? selectedGuest : g))
-                        );
+                        if (modalType === "create") {
+                          const hotelId = Number(localStorage.getItem("hotelId") || 0);
+                          await guestService.create({
+                            hotelId,
+                            fullName: selectedGuest.name,
+                            email: selectedGuest.email,
+                            phone: selectedGuest.phone,
+                          } as any);
+                          // Refresh whole list to be sure
+                          const latest = await guestService.getAll();
+                          setGuests(Array.isArray(latest) ? latest.map(mapBackendGuestToUi) : []);
+                          alert("Guest created successfully!");
+                        } else {
+                          await guestService.update(Number(selectedGuest.id), {
+                            fullName: selectedGuest.name,
+                            email: selectedGuest.email,
+                            phone: selectedGuest.phone,
+                            notes: selectedGuest.notes,
+                            status: selectedGuest.status === "active" ? "ACTIVE" : "CHECKED_OUT",
+                          });
+                          const latest = await guestService.getAll();
+                          setGuests(Array.isArray(latest) ? latest.map(mapBackendGuestToUi) : []);
+                        }
                         closeModal();
                       } catch (e: any) {
-                        alert(e?.response?.data?.message ?? "Update failed");
+                        alert(e?.response?.data?.message ?? (modalType === "create" ? "Create failed" : "Update failed"));
                       }
                     }}
                   >
-                    Save
+                    {modalType === "create" ? "Create" : "Save"}
                   </Button>
-
                 </div>
               </div>
             ) : (
@@ -266,8 +300,8 @@ export function Guests() {
                 <div><b>Email:</b> {selectedGuest.email}</div>
                 <div><b>Phone:</b> {selectedGuest.phone}</div>
                 {/* <div><b>Stay:</b> {selectedGuest.checkIn} - {selectedGuest.checkOut}</div> */}
-                {/* <div><b>Total Stays:</b> {selectedGuest.totalStays}</div>
-                <div><b>Total Spent:</b> ${selectedGuest.totalSpent}</div> */}
+                {/* <div><b>Total Stays:</b> {selectedGuest.totalStays}</div> */}
+                {/* <div><b>Total Spent:</b> {currency}{selectedGuest.totalSpent}</div> */}
 
                 <div className="pt-3 flex gap-2">
                   {/* <Button variant="outline" className="flex-1" onClick={closeModal}>
@@ -314,6 +348,18 @@ export function Guests() {
           <h1 className="text-neutral-900 mb-2">Guests</h1>
           <p className="text-neutral-600">View and manage guest information</p>
         </div>
+
+        <Button
+          onClick={() => {
+            setSelectedGuest(emptyGuest);
+            setModalType("create");
+            setMode("edit");
+            setOpen(true);
+          }}
+        >
+          <Plus className="w-4 h-4 mr-2" />
+          Create Guest
+        </Button>
       </div>
 
       {/* SEARCH */}
@@ -399,7 +445,7 @@ export function Guests() {
                     </div>
                     <div>
                       <p className="text-neutral-600 mb-1">Total Spent</p>
-                      <p className="text-neutral-900">${guest.totalSpent}</p>
+                      <p className="text-neutral-900">{currency}{guest.totalSpent}</p>
                     </div> */}
                   </div>
 

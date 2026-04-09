@@ -1,0 +1,355 @@
+{
+  "info": {
+    "name": "Nuzul Postman Tests",
+    "description": "Collection for testing Nuzul API endpoints: Signup, Login, Rooms, Bookings, Contracts, and Tasks.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. User Sign Up",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "// Generate a random email to ensure uniqueness on each run",
+              "pm.environment.set(\"test_email\", \"testvendor\" + Math.floor(Math.random() * 100000) + \"@nuzul.com\");",
+              "pm.environment.set(\"test_password\", \"password123\");"
+            ],
+            "type": "text/javascript"
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 201 Created\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\": \"API\",\n  \"lastName\": \"Tester\",\n  \"email\": \"{{test_email}}\",\n  \"password\": \"{{test_password}}\",\n  \"phone\": \"+4412345678\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/users/register",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "users",
+            "register"
+          ]
+        }
+      }
+    },
+    {
+      "name": "2. User Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "// Automatically extract the token if present",
+              "var jsonData = pm.response.json();",
+              "if (jsonData && jsonData.token) {",
+              "    pm.environment.set(\"token\", jsonData.token);",
+              "}",
+              "// Extract hotelId if returned in the login response",
+              "if (jsonData && jsonData.hotelId) {",
+              "    pm.environment.set(\"hotel_id\", jsonData.hotelId);",
+              "} else {",
+              "    // Fallback hotel_id if not present",
+              "    if (!pm.environment.get(\"hotel_id\")) {",
+              "        pm.environment.set(\"hotel_id\", 1);",
+              "    }",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{test_email}}\",\n  \"password\": \"{{test_password}}\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/users/login",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "users",
+            "login"
+          ]
+        }
+      }
+    },
+    {
+      "name": "3. Create a Room",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status is 200 or 201\", function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"hotelId\": {{hotel_id}},\n  \"roomNumber\": \"101\",\n  \"floor\": 1,\n  \"capacity\": 2,\n  \"pricePerNight\": 150.00,\n  \"imageUrl\": \"\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/room/add",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "room",
+            "add"
+          ]
+        }
+      }
+    },
+    {
+      "name": "4. Create a Booking",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status is 200 or 201\", function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"roomId\": 1,\n  \"guestId\": 1,\n  \"numberOfGuests\": 2,\n  \"checkInDate\": \"2026-05-01\",\n  \"checkOutDate\": \"2026-05-05\",\n  \"status\": 0,\n  \"source\": 0,\n  \"paymentStatus\": 0,\n  \"totalAmount\": 600.00,\n  \"discount\": 0.0,\n  \"notes\": \"Test Booking from Postman\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/booking/add",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "booking",
+            "add"
+          ]
+        }
+      }
+    },
+    {
+      "name": "5. Create a Contract",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status is 200 or 201\", function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+              "});",
+              "",
+              "// Extract the newly created contract ID, assuming it's returned as 'id'",
+              "// or within a 'data' object. Modify this according to your exact API response structure.",
+              "if (pm.response.code === 200 || pm.response.code === 201) {",
+              "    var jsonData = pm.response.json();",
+              "    // Attempt to parse \"id\" or \"data.id\"",
+              "    var contractId = jsonData.id || (jsonData.data && jsonData.data.id);",
+              "    if (contractId) {",
+              "        pm.environment.set(\"contract_id\", contractId);",
+              "    } else {",
+              "        // For testing purposes, set a dummy if not returned",
+              "        if(!pm.environment.get(\"contract_id\")) {",
+              "            pm.environment.set(\"contract_id\", 1);",
+              "        }",
+              "    }",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"hotelId\": {{hotel_id}},\n  \"vendorName\": \"CleanOps Pro\",\n  \"contractType\": 0,\n  \"description\": \"Annual Cleaning and Maintenance\",\n  \"startDate\": \"2026-05-01\",\n  \"endDate\": \"2027-05-01\",\n  \"totalValue\": 25000.00,\n  \"contactPerson\": \"John Vendor\",\n  \"contactPhone\": \"+4498765432\",\n  \"contactEmail\": \"john@cleanops.com\",\n  \"status\": 0,\n  \"notes\": \"Premium cleaning service\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/contract/add",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "contract",
+            "add"
+          ]
+        }
+      }
+    },
+    {
+      "name": "6. Create a Task assigned to the Contract",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status is 200 or 201\", function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"hotelId\": {{hotel_id}},\n  \"title\": \"Deep clean 1st floor lobby\",\n  \"description\": \"Require the cleaning vendor to deep clean the lobby before the weekend event.\",\n  \"category\": 0,\n  \"location\": \"1st Floor Lobby\",\n  \"priority\": 2,\n  \"status\": 0,\n  \"contractId\": {{contract_id}},\n  \"reportedBy\": \"Admin User\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/tasks/add",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "tasks",
+            "add"
+          ]
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "hotel_id",
+      "value": "1"
+    },
+    {
+      "key": "contract_id",
+      "value": "1"
+    }
+  ]
+}
