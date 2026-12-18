@@ -6,6 +6,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
 @Component
+@org.springframework.core.annotation.Order(10)
 public class RoleSeeder implements CommandLineRunner {
 
     private final RoleRepository roleRepository;

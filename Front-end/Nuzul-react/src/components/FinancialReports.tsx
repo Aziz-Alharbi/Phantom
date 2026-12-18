@@ -314,7 +314,7 @@ export function FinancialReports() {
                   borderRadius: '8px',
                   padding: '12px'
                 }}
-                formatter={(value?: number, name?: string) => {
+                formatter={(value, name) => {
                   const v = value ?? 0;
                   if (name === "Revenue") return `${currency}${v.toLocaleString()}`;
                   if (name === "Bookings") return v.toLocaleString();
@@ -366,7 +366,7 @@ export function FinancialReports() {
                   padding: '12px'
                 }}
                 // formatter={(value: number) => `$${value.toLocaleString()}`}
-                formatter={(value?: number, name?: string) => {
+                formatter={(value, name) => {
                   const v = value ?? 0;
                   if (name === "Revenue") return `${currency}${v.toLocaleString()}`;
                   if (name === "Bookings") return v.toLocaleString();
@@ -408,14 +408,8 @@ export function FinancialReports() {
                   borderRadius: '8px',
                   padding: '12px'
                 }}
-              //   formatter={(value: number, name: string) => {
-              //     if (name === 'Revenue') return `$${value.toLocaleString()}`;
-              //     if (name === 'Bookings') return value.toLocaleString();
-              //     return value;
-              //   }}
-              // />
-              formatter={(value?: number, name?: string) => {
-                  const v = value ?? 0;
+              formatter={(value, name) => {
+                  const v = typeof value === "number" ? value : String(value ?? "");
                   if (name === "Revenue") return `${currency}${v.toLocaleString()}`;
                   if (name === "Bookings") return v.toLocaleString();
                   return v;

@@ -7,10 +7,13 @@ import com.example.nuzul.Repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.annotation.Order;
 
 import java.time.LocalDateTime;
 
 @Component
+@Order(20)
 @RequiredArgsConstructor
 public class UserSeeder implements CommandLineRunner {
 
@@ -18,13 +21,22 @@ public class UserSeeder implements CommandLineRunner {
     private final RoleRepository roleRepository;
     private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
 
+    @Value("${NUZUL_ADMIN_EMAIL:}")
+    private String adminEmail;
+
+    @Value("${NUZUL_ADMIN_PASSWORD:}")
+    private String adminPassword;
+
     @Override
     public void run(String... args) {
+        if (adminEmail.isBlank() && adminPassword.isBlank()) return;
+        if (adminEmail.isBlank() || adminPassword.isBlank() || adminPassword.length() < 12) {
+            throw new IllegalStateException("Provide an admin email and a password of at least 12 characters");
+        }
         createAdminIfNotExists();
     }
 
     private void createAdminIfNotExists() {
-        String adminEmail = "admin@nuzul.com";
         if (userRepository.findByEmail(adminEmail) == null) {
             Role adminRole = roleRepository.findByName("ADMIN");
             if (adminRole == null) {
@@ -37,14 +49,13 @@ public class UserSeeder implements CommandLineRunner {
             admin.setFirstName("System");
             admin.setLastName("Admin");
             admin.setEmail(adminEmail);
-            admin.setPassword(passwordEncoder.encode("admin")); // Default password
+            admin.setPassword(passwordEncoder.encode(adminPassword));
             admin.setRole(adminRole);
             admin.setIsAdmin(true);
             admin.setStatus(User.Status.ACTIVE);
             admin.setCreatedAt(LocalDateTime.now());
             
             userRepository.save(admin);
-            System.out.println("Default Admin account created: " + adminEmail);
         }
     }
 }
