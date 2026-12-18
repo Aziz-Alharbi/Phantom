@@ -20,7 +20,6 @@ public class EmailService {
                                         LocalDate checkIn, LocalDate checkOut) {
 
         try {
-            System.out.println("Sending email to = " + to);
 
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(fromEmail);
@@ -37,7 +36,6 @@ public class EmailService {
 
             mailSender.send(message);
 
-            System.out.println("Email sent successfully to = " + to);
 
         } catch (Exception e) {
             System.out.println("Email sending failed");
@@ -81,7 +79,6 @@ public class EmailService {
             );
 
             mailSender.send(message);
-            System.out.println("Task assignment email sent successfully to " + to);
 
         } catch (Exception e) {
             System.out.println("Task assignment email sending failed");
@@ -103,7 +100,6 @@ public class EmailService {
             );
 
             mailSender.send(message);
-            System.out.println("Payment link email sent successfully to " + to);
         } catch (Exception e) {
             System.out.println("Payment link email sending failed");
             e.printStackTrace();

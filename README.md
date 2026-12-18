@@ -40,3 +40,9 @@ Open http://localhost:5173. The install flag accommodates the React 19 peer rang
 - Backend, from `Back-end/Nuzul`: `mvn -Dtest='*ServiceTest' test` runs isolated service tests. For `mvn clean test`, use a disposable MySQL database and the environment above.
 - Frontend, from `Front-end/Nuzul-react`: `npm test -- --run` covers rooms, tasks, contracts and booking services. Run `npm run build` for TypeScript checks and a production bundle.
 - Payment callbacks and email delivery require separate sandbox verification.
+
+### Stripe sandbox configuration
+
+Set `STRIPE_PRICE_STARTER` and `STRIPE_PRICE_PROFESSIONAL` to recurring test price IDs from the same Stripe sandbox as your key. The repository contains placeholders. Do not mix test and live credentials.
+
+Run `mvn -Dtest=StripeNotificationTest test` from the backend directory for signed local fixtures. These tests check signature rejection, unpaid checkout and duplicate delivery. They do not contact Stripe or send email.

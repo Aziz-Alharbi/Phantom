@@ -113,6 +113,9 @@ public class PaymentService {
 
         String priceId = map.get(planId);
         if (priceId == null) throw new RuntimeException("Invalid planId: " + planId);
+        if (priceId.contains("XXXX") || priceId.isBlank()) {
+            throw new IllegalStateException("Configure the Stripe price for the selected plan");
+        }
         return priceId;
     }
 
@@ -150,7 +153,6 @@ public class PaymentService {
 
         Session session = Session.create(params);
 
-        System.out.println("Created session id = " + session.getId());
         Payment payment = new Payment();
 
         payment.setBooking(booking);
@@ -163,7 +165,6 @@ public class PaymentService {
 
         paymentRepository.save(payment);
 
-        System.out.println("Saved payment sessionId = " + payment.getStripeSessionId());
         return session.getUrl();
     }
 

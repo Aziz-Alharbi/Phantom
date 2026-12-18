@@ -13,7 +13,6 @@ import com.stripe.model.PaymentIntent;
 import com.stripe.model.StripeObject;
 import com.stripe.model.checkout.Session;
 import com.stripe.net.Webhook;
-import com.stripe.model.EventDataObjectDeserializer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
@@ -39,6 +38,7 @@ public class StripeWebhookController {
     private final EmailService emailService;
 
 
+    @org.springframework.transaction.annotation.Transactional
     @PostMapping("/webhook")
     public ResponseEntity<String> handleWebhook(
             @RequestBody String payload,
@@ -54,74 +54,46 @@ public class StripeWebhookController {
             return ResponseEntity.status(400).body("Webhook error");
         }
 
-        // Safely deserialize Stripe object
-        EventDataObjectDeserializer deserializer = event.getDataObjectDeserializer();
-
-
+        if (!"checkout.session.completed".equals(event.getType())
+                && !"checkout.session.async_payment_succeeded".equals(event.getType())
+                && !"payment_intent.payment_failed".equals(event.getType())) {
+            return ResponseEntity.ok("Ignored");
+        }
         StripeObject stripeObject = event.getDataObjectDeserializer().deserializeUnsafe();
-
-
-        System.out.println("Event type = " + event.getType());
-      //  System.out.println("Object present = " + obj.isPresent());
-
         switch (event.getType()) {
-
-            case "checkout.session.completed" -> {
-                System.out.println("Entered checkout.session.completed");
-               // Session session = (Session) obj.get();
-                Session session = (Session) stripeObject;
-
-
-                System.out.println("WEBHOOK session id = " + session.getId());
-                System.out.println("WEBHOOK metadata bookingId = " + session.getMetadata().get("bookingId"));
-
-                // Update Payment by stripeSessionId
+            case "checkout.session.completed", "checkout.session.async_payment_succeeded" -> {
+                if (!(stripeObject instanceof Session session) || session.getId() == null) {
+                    return ResponseEntity.badRequest().body("Missing checkout session");
+                }
+                if (!"paid".equals(session.getPaymentStatus())) {
+                    return ResponseEntity.ok("Awaiting payment");
+                }
                 Payment payment = paymentRepository.findByStripeSessionId(session.getId());
-
-                System.out.println("Payment found = " + payment);
-
-                if (payment != null) {
-                    payment.setStatus(PaymentStatus.PAID);
-                    payment.setPaidAt(LocalDateTime.now());
-
-                    // sometimes available (more common in one-time payments)
-                    if (session.getPaymentIntent() != null) {
-                        payment.setStripePaymentIntentId(session.getPaymentIntent());
-                        payment.setTransactionRef(session.getPaymentIntent());
-                    }
-
-                    paymentRepository.save(payment);
-                    System.out.println("Payment updated ");
-
-                    if (payment.getSubscription() != null) {
-                        Subscription sub = subscriptionRepository.findById(payment.getSubscription().getId()).orElse(null);
-
-                        if (sub != null) {
-                            sub.setStatus(Subscription.SubscriptionStatus.ACTIVE); // عدّلها حسب موديلك
-                            sub.setStartDate(LocalDate.now());
-                            sub.setEndDate(LocalDate.now().plusMonths(1));
-                            subscriptionRepository.save(sub);
-                        }
+                if (payment == null) return ResponseEntity.status(409).body("Unknown checkout session");
+                if (payment.getStatus() == PaymentStatus.PAID) return ResponseEntity.ok("Already processed");
+                payment.setStatus(PaymentStatus.PAID);
+                payment.setPaidAt(LocalDateTime.now());
+                // sometimes available (more common in one-time payments)
+                if (session.getPaymentIntent() != null) {
+                    payment.setStripePaymentIntentId(session.getPaymentIntent());
+                    payment.setTransactionRef(session.getPaymentIntent());
+                }
+                paymentRepository.save(payment);
+                if (payment.getSubscription() != null) {
+                    Subscription sub = subscriptionRepository.findById(payment.getSubscription().getId()).orElse(null);
+                    if (sub != null) {
+                        sub.setStatus(Subscription.SubscriptionStatus.ACTIVE); // عدّلها حسب موديلك
+                        sub.setStartDate(LocalDate.now());
+                        sub.setEndDate(LocalDate.now().plusMonths(1));
+                        subscriptionRepository.save(sub);
                     }
                 }
 
-                // Update Booking using metadata directly to guarantee booking gets updated even if Payment query fails
-                String bookingIdStr = session.getMetadata() != null ? session.getMetadata().get("bookingId") : null;
-                Booking booking = null;
-                
-                if (bookingIdStr != null) {
-                    booking = bookingRepository.findById(Long.parseLong(bookingIdStr)).orElse(null);
-                } else if (payment != null && payment.getBooking() != null) {
-                    booking = payment.getBooking();
-                }
-
+                Booking booking = payment.getBooking();
                 if (booking != null) {
                     booking.setStatus(Booking.BookingStatus.CONFIRMED);
                     booking.setPaymentStatus(Booking.PaymentStatus.PAID);
                     bookingRepository.save(booking);
-                    System.out.println("Booking updated");
-                    System.out.println("guest email = " + booking.getGuestEmail());
-                    System.out.println("guest name = " + booking.getGuestName());
                     emailService.sendBookingConfirmation(
                             booking.getGuestEmail(),
                             booking.getGuestName(),
@@ -129,8 +101,6 @@ public class StripeWebhookController {
                             booking.getCheckInDate(),
                             booking.getCheckOutDate()
                     );
-                } else {
-                    System.out.println("WEBHOOK ERROR: Booking could not be found for session " + session.getId());
                 }
             }
 
@@ -139,7 +109,7 @@ public class StripeWebhookController {
 
                 // If you stored stripePaymentIntentId
                 Payment payment = paymentRepository.findByStripePaymentIntentId(intent.getId());
-                if (payment != null) {
+                if (payment != null && payment.getStatus() != PaymentStatus.PAID) {
                     payment.setStatus(PaymentStatus.FAILED);
                     paymentRepository.save(payment);
                 }

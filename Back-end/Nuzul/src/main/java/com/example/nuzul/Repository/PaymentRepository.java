@@ -17,6 +17,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     Payment findByStripePaymentIntentId(String id);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     Payment findByStripeSessionId(String id);
 
     List<Payment> findByBookingId(Long id);
